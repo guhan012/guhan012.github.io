@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b0e">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Academy">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Pikachu Academy — Offline Learning</title>
+  <link rel="manifest" href="/static/academy-manifest.webmanifest">
+  <link rel="icon" href="/static/academy-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/academy-icon-180.png">
+  <link rel="stylesheet" href="/static/academy.css">
+  <link rel="stylesheet" href="/static/academy-pwa.css">
+  <script src="/static/academy-offline.js" defer></script>
+  <script src="/static/academy.js" defer></script>
+  <script src="/static/academy-pwa.js" defer></script>
+</head>
+<body class="academy-pwa">
+  <header class="academy-pwa-bar">
+    <a class="academy-pwa-brand" href="/static/academy-pwa.html" aria-label="Pikachu Academy home">
+      <img src="/static/academy-icon-192.png" width="32" height="32" alt="">
+      <span>Pikachu Academy</span>
+    </a>
+    <span id="academy-progress-badge" class="academy-progress-badge" aria-label="Learning progress">0 XP · 🔥 0</span>
+    <p id="academy-offline-status" class="academy-offline-status" role="status" aria-live="polite">
+      Preparing your offline course…
+    </p>
+  </header>
+  <main id="academy-root" aria-label="Pikachu Academy offline learning"></main>
+  <noscript>Enable JavaScript to use the offline learning app.</noscript>
+</body>
+</html>
