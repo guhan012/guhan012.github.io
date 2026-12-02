@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'academy-offline-v24';
+const CACHE_NAME = 'academy-offline-v25';
 const APP_PATH = '/static/academy-pwa.html';
 const ELECTIVE_CACHE = 'academy-electives-v1';
 const ELECTIVE_PATHS = Object.freeze({

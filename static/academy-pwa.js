@@ -3,7 +3,7 @@
 if (new URLSearchParams(location.search).get('recovery') === '1') return;
 
 globalThis.ACADEMY_OFFLINE_MODE = true;
-const ACADEMY_CACHE_NAME = 'academy-offline-v24';
+const ACADEMY_CACHE_NAME = 'academy-offline-v25';
 
 function setAcademyStatus(message, state) {
   const status = document.getElementById('academy-offline-status');
@@ -115,8 +115,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     await globalThis.PikachuAcademyOffline.ready;
     let cached = false;
     if ('serviceWorker' in navigator) {
-      await navigator.serviceWorker.register('/static/academy-sw.js', { scope: '/static/' });
-      await navigator.serviceWorker.ready;
+      if (globalThis.PikachuAcademyRecovery) await PikachuAcademyRecovery.ready;
+      else {
+        await navigator.serviceWorker.register('/static/academy-sw.js', { scope: '/static/' });
+        await navigator.serviceWorker.ready;
+      }
       let result = await verifyCoreDownloads();
       if (!result.ready && navigator.onLine !== false) {
         result = await refillCoreDownloads();
@@ -124,8 +127,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       cached = result.ready;
     }
     if (!cached) throw new Error('Offline files are not fully cached. Reopen this page while online to finish preparing.');
-    setAcademyStatus(`${globalThis.PikachuAcademyOffline.lessonCount} lessons downloaded · progress stays on this device`, 'ready');
     await globalThis.PikachuAcademyV2.activate(document.getElementById('academy-root'));
+    setAcademyStatus(`${globalThis.PikachuAcademyOffline.lessonCount} lessons downloaded · progress stays on this device`, 'ready');
     activeAcademyController=navigator.serviceWorker?.controller||null;academyBootReady=true;
   } catch (error) {
     setAcademyStatus(error.message || 'Offline setup failed.', 'error');

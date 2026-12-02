@@ -1,7 +1,7 @@
 'use strict';
 (function () {
   const recovery = new URLSearchParams(location.search).get('recovery') === '1';
-  const CACHE = 'academy-offline-v24';
+  const CACHE = 'academy-offline-v25';
   const APP = '/static/academy-pwa.html';
   const FILE = '/static/academy-recovery.js';
   const DB = 'pikachu-academy-offline';
@@ -22,7 +22,7 @@
         if (await caches.has(CACHE)) {
           const cache = await caches.open(CACHE);
           const html = await cache.match(APP);
-          if (html && (await html.text()).includes('/static/academy-recovery.js') && await cache.match(FILE)) {
+          if (html && (await html.text()).includes('/static/academy-recovery.js?v=25') && await cache.match(FILE)) {
             const worker = navigator.serviceWorker.controller;
             if (worker && await new Promise(resolve => {
               const channel = new MessageChannel();
@@ -144,6 +144,6 @@
   } else {
     const ready = stageRecovery();
     ready.catch(() => {}); // The learning engine reports this failure before any migration.
-    globalThis.PikachuAcademyRecovery = Object.freeze({ready});
+    globalThis.PikachuAcademyRecovery = Object.freeze({ready, cacheVersion: CACHE});
   }
 })();
