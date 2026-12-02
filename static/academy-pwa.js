@@ -1,7 +1,9 @@
 'use strict';
+(function () {
+if (new URLSearchParams(location.search).get('recovery') === '1') return;
 
 globalThis.ACADEMY_OFFLINE_MODE = true;
-const ACADEMY_CACHE_NAME = 'academy-offline-v2';
+const ACADEMY_CACHE_NAME = 'academy-offline-v24';
 
 function setAcademyStatus(message, state) {
   const status = document.getElementById('academy-offline-status');
@@ -10,6 +12,100 @@ function setAcademyStatus(message, state) {
   status.dataset.ready = state === 'ready' ? 'true' : 'false';
   status.dataset.error = state === 'error' ? 'true' : 'false';
 }
+
+async function verifyCoreDownloads() {
+  const cache = await caches.open(ACADEMY_CACHE_NAME);
+  const paths = globalThis.PikachuAcademyOffline.assetPaths;
+  const matches = await Promise.all(paths.map(path => cache.match(path)));
+  return { present: matches.filter(Boolean).length, total: paths.length,
+    lessonCount: globalThis.PikachuAcademyOffline.lessonCount, ready: matches.every(Boolean) };
+}
+async function sendDownloadRequest(message) {
+  const registration = await navigator.serviceWorker.ready;
+  const worker = registration.active;
+  if (!worker) throw new Error('The Academy offline worker is not ready.');
+  const response = await new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Offline refill timed out.')); }, 15000);
+    channel.port1.onmessage = event => { clearTimeout(timer); channel.port1.close(); resolve(event.data); };
+    worker.postMessage(message, [channel.port2]);
+  });
+  if (!response.ok) throw new Error(response.message || 'Offline refill failed.');
+  return response;
+}
+async function refillCoreDownloads() {
+  await sendDownloadRequest({type:'ACADEMY_REFILL_CORE'});
+  return verifyCoreDownloads();
+}
+async function electiveDownloads() {
+  const cache = await caches.open('academy-electives-v1');
+  return {
+    cyber: Boolean(await cache.match('/static/academy-elective-cyber-v1.json')),
+    xr: Boolean(await cache.match('/static/academy-elective-xr-v1.json')),
+  };
+}
+async function downloadElective(id,limit) {
+  await sendDownloadRequest({type:'ACADEMY_DOWNLOAD_ELECTIVE',id,limit});
+  return electiveDownloads();
+}
+// Safe removal: only downloaded elective files whose lesson is completed; learner records live in IndexedDB and are never touched.
+async function removeCompletedElectives() {
+  const state = await globalThis.PikachuAcademyOffline.request('GET', '/electives');
+  const cache = await caches.open('academy-electives-v1');
+  const removed = [];
+  for (const id of ['cyber', 'xr']) {
+    if (state.completed?.[id] && await cache.delete('/static/academy-elective-' + id + '-v1.json')) removed.push(id);
+  }
+  return { removed };
+}
+async function storageReport() {
+  const out = { usage: null, quota: null, persisted: null };
+  try {
+    const e = await navigator.storage?.estimate?.();
+    out.usage = e?.usage ?? null; out.quota = e?.quota ?? null;
+    out.persisted = (await navigator.storage?.persisted?.()) ?? null;
+  } catch { /* unsupported */ }
+  return out;
+}
+async function requestPersistence() { return (await navigator.storage?.persist?.()) === true; }
+globalThis.PikachuAcademyDownloads = Object.freeze({ verify: verifyCoreDownloads, refill: refillCoreDownloads,
+  electives:electiveDownloads, downloadElective, removeCompletedElectives, storageReport, requestPersistence, cacheVersion: ACADEMY_CACHE_NAME });
+
+// Installation is an optional capability of the current browser, not a promise of native sync.
+let academyInstallPrompt = null;
+const academyStandalone = () => Boolean(globalThis.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true);
+function notifyInstallChange() { document.dispatchEvent(new Event('academy-install-change')); }
+globalThis.addEventListener('beforeinstallprompt', event => {
+  if (typeof event.prompt !== 'function') return;
+  event.preventDefault();
+  academyInstallPrompt=event;
+  notifyInstallChange();
+});
+
+globalThis.addEventListener('appinstalled', () => {
+  academyInstallPrompt=null;
+  notifyInstallChange();
+});
+globalThis.PikachuAcademyInstall = Object.freeze({
+  status:()=>({available:Boolean(academyInstallPrompt),standalone:academyStandalone()}),
+  request:async()=>{
+    if(!academyInstallPrompt) return {outcome:'unavailable'};
+    const prompt=academyInstallPrompt;academyInstallPrompt=null;notifyInstallChange();
+    try { await prompt.prompt(); const choice=await prompt.userChoice; return {outcome:choice?.outcome||'unknown'}; }
+    catch { return {outcome:'unavailable'}; }
+  },
+});
+
+// A newly activated worker must not force a reload while a learner is answering.
+let academyBootReady=false;
+let activeAcademyController=navigator.serviceWorker?.controller||null;
+navigator.serviceWorker?.addEventListener('controllerchange',()=>{
+  const next=navigator.serviceWorker.controller;
+  if(academyBootReady && activeAcademyController && next && next!==activeAcademyController){
+    setAcademyStatus('Update ready · reload when you finish this lesson', 'ready');
+  }
+  activeAcademyController=next;
+});
 
 document.addEventListener('DOMContentLoaded', async () => {
   try {
@@ -21,14 +117,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if ('serviceWorker' in navigator) {
       await navigator.serviceWorker.register('/static/academy-sw.js', { scope: '/static/' });
       await navigator.serviceWorker.ready;
-      const cache = await caches.open(ACADEMY_CACHE_NAME);
-      cached = await Promise.all(globalThis.PikachuAcademyOffline.assetPaths.map(path => cache.match(path)))
-        .then(entries => entries.every(Boolean));
+      let result = await verifyCoreDownloads();
+      if (!result.ready && navigator.onLine !== false) {
+        result = await refillCoreDownloads();
+      }
+      cached = result.ready;
     }
     if (!cached) throw new Error('Offline files are not fully cached. Reopen this page while online to finish preparing.');
     setAcademyStatus(`${globalThis.PikachuAcademyOffline.lessonCount} lessons downloaded · progress stays on this device`, 'ready');
-    globalThis.PikachuAcademyV2.activate(document.getElementById('academy-root'));
+    await globalThis.PikachuAcademyV2.activate(document.getElementById('academy-root'));
+    activeAcademyController=navigator.serviceWorker?.controller||null;academyBootReady=true;
   } catch (error) {
     setAcademyStatus(error.message || 'Offline setup failed.', 'error');
   }
 });
+})();

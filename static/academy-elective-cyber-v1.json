@@ -1,0 +1,49 @@
+{
+  "id": "cyber",
+  "version": 1,
+  "title": "Cybersecurity foundations: Trust and access",
+  "subject": "Cybersecurity",
+  "minutes": 7,
+  "lab": "defensive-privacy",
+  "intro": "Learn how to protect a personal assistant by deciding what access a task truly needs.",
+  "sections": [
+    [
+      "Start with the task",
+      "Before giving a tool access, describe the job it must perform. A study app that reads its own downloaded lessons needs local course files and nothing beyond that purpose."
+    ],
+    [
+      "Separate identity, permission and approval",
+      "Signing in identifies a person or account. A permission defines the operations available to a tool. Approval is an explicit decision for a specific consequential action. These are separate safeguards."
+    ],
+    [
+      "Apply this to Pikachu",
+      "A reminder that reads an approved calendar entry and a feature that creates a new event have different requirements. Keep read access narrow, and require the owner to review an exact proposed write. Never send a private memory record simply because a tool requests it."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "cyber-q1",
+      "question": "A local learning tool asks for access to unrelated personal files. What is the appropriate choice?",
+      "options": {
+        "A": "Grant all permissions for convenience",
+        "B": "Allow only the files it needs for the task",
+        "C": "Share account credentials instead"
+      },
+      "answer": "B",
+      "explanation": "Prefer the narrow capability that meets the stated task. An app should not receive unrelated private information."
+    },
+    {
+      "id": "cyber-q2",
+      "question": "Pikachu prepares a new calendar event from a private email. What should happen before creation?",
+      "options": {
+        "A": "Confirm the exact event details and approval",
+        "B": "Automatically give every agent access to Gmail and Calendar",
+        "C": "Create the event without showing what will be changed"
+      },
+      "answer": "A",
+      "explanation": "The reviewed action and its approved fields must be clear before a consequential write."
+    }
+  ],
+  "source": "NIST CSRC glossary — least privilege",
+  "source_url": "https://csrc.nist.gov/glossary/term/least_privilege"
+}

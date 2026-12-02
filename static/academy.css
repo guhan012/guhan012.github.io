@@ -249,6 +249,142 @@
   border-radius: 2px; transition: width 0.4s ease;
 }
 
+.ach-calibration-intro, .ach-calibration-count {
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.ach-calibration-count {
+  display: inline-flex;
+  margin: 0 0 14px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(223, 183, 81, .1);
+  color: var(--gold);
+  font-size: 12px;
+}
+
+.ach-calibration-grid, .ach-knowledge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+
+.ach-calibration-card, .ach-knowledge-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(28, 33, 40, .96), rgba(17, 20, 25, .92));
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+
+.ach-calibration-card h3 {
+  margin: 0 0 5px;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.ach-calibration-card p, .ach-knowledge-heading p {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ach-calibration-selection {
+  display: block;
+  min-height: 18px;
+  margin: 8px 0;
+  color: var(--gold);
+  font-size: 11px;
+}
+
+.ach-calibration-selection.muted { color: var(--text-muted); }
+
+.ach-confidence-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ach-confidence-option {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .035);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.ach-confidence-option:hover, .ach-confidence-option:focus-visible {
+  border-color: var(--gold-dim);
+  color: var(--text-primary);
+}
+
+.ach-confidence-option.selected {
+  background: rgba(223, 183, 81, .16);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.ach-confidence-option:focus-visible, .ach-calibration .ach-btn:focus-visible,
+.ach-knowledge-map .ach-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.ach-calibration .ach-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.ach-knowledge-map { margin-top: 20px; }
+
+.ach-knowledge-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ach-knowledge-heading h3 {
+  margin: 0 0 6px;
+  color: var(--gold);
+  font-size: 16px;
+}
+
+.ach-knowledge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.ach-knowledge-card strong { color: var(--text-primary); font-size: 14px; }
+.ach-knowledge-card.provisionally_demonstrated { border-color: rgba(16, 185, 129, .35); }
+.ach-knowledge-card.needs_refresher { border-color: rgba(245, 158, 11, .38); }
+.ach-knowledge-status { color: var(--gold); text-transform: capitalize; }
+.ach-confidence-gap { color: #fbbf24; }
+.ach-misconception-label { color: #fca5a5; }
+
+.ach-concept-results { display: grid; gap: 8px; margin: 16px 0; text-align: left; }
+.ach-concept-result {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+  border-left: 3px solid #f59e0b;
+}
+.ach-concept-result.demonstrated { border-left-color: #10b981; }
+.ach-concept-result strong, .ach-concept-result span { display: block; }
+.ach-concept-result span { margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
+.ach-concept-result p { margin: 5px 0 0; font-size: 12px; }
+.ach-concept-explanation { color: var(--text-secondary); }
+
 /* ============================================================
    Lesson Screen
    ============================================================ */

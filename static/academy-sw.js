@@ -1,7 +1,13 @@
 'use strict';
 
-const CACHE_NAME = 'academy-offline-v2';
+const CACHE_NAME = 'academy-offline-v24';
 const APP_PATH = '/static/academy-pwa.html';
+const ELECTIVE_CACHE = 'academy-electives-v1';
+const ELECTIVE_PATHS = Object.freeze({
+  cyber: '/static/academy-elective-cyber-v1.json',
+  xr: '/static/academy-elective-xr-v1.json',
+});
+let electiveQueue = Promise.resolve();
 const ASSETS = [
   APP_PATH,
   '/static/academy-manifest.webmanifest',
@@ -11,6 +17,10 @@ const ASSETS = [
   '/static/academy-icon-512.png',
   '/static/academy-pwa.css',
   '/static/academy-pwa.js',
+  '/static/academy-recovery.js',
+    '/static/academy-journal.js',
+    '/static/academy-sync-transport.js',
+    '/static/academy-personal-sync.js',
   '/static/academy-offline.js',
   '/static/academy-offline-data.json',
   '/static/academy.js',
@@ -20,7 +30,7 @@ const ASSETS = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
+      .then(cache => cache.addAll(ASSETS.map(path => new Request(path, {cache: 'reload'}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -40,6 +50,21 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
       url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return;
+
+  if (Object.values(ELECTIVE_PATHS).includes(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(ELECTIVE_CACHE);
+      const saved = await cache.match(url.pathname);
+      if (saved) return saved;
+      // Sync may validate past elective records without silently increasing travel
+      // downloads. This exact allowlisted reference is used in memory only.
+      if (url.search === '?academy-sync-reference=1') {
+        try { return await fetch(request); } catch {}
+      }
+      return new Response('Download this elective before opening it.', {status:404});
+    })());
+    return;
+  }
 
   if (!ASSETS.includes(url.pathname)) {
     if (url.pathname.startsWith('/static/')) return;
@@ -65,6 +90,50 @@ self.addEventListener('fetch', event => {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });
+    }
+  })());
+});
+
+// An explicit same-origin Academy client can refill missing allowlisted core assets.
+self.addEventListener('message', event => {
+  if (!['ACADEMY_CACHE_VERSION','ACADEMY_REFILL_CORE','ACADEMY_DOWNLOAD_ELECTIVE'].includes(event.data?.type) || !event.ports?.[0]) return;
+  const clientUrl = event.source?.url ? new URL(event.source.url) : null;
+  if (!clientUrl || clientUrl.origin !== self.location.origin || clientUrl.pathname !== APP_PATH) return;
+  const reply = event.ports[0];
+  if (event.data.type === 'ACADEMY_CACHE_VERSION') { reply.postMessage({cache: CACHE_NAME}); return; }
+  if (event.data.type === 'ACADEMY_DOWNLOAD_ELECTIVE') {
+    const {id,limit} = event.data;
+    if (!Object.hasOwn(ELECTIVE_PATHS,id) || ![0,1,2].includes(limit)) {
+      reply.postMessage({ok:false,message:'Invalid elective download request.'});
+      return;
+    }
+    const operation = electiveQueue.then(async () => {
+      try {
+        const cache = await caches.open(ELECTIVE_CACHE);
+        const path = ELECTIVE_PATHS[id];
+        if (!await cache.match(path)) {
+          const cached = await Promise.all(Object.values(ELECTIVE_PATHS).map(p => cache.match(p)));
+          if (cached.filter(Boolean).length >= limit) {
+            reply.postMessage({ok:false,message:'Increase your optional lesson limit before downloading another pack.'});return;
+          }
+          await cache.add(new Request(path,{cache:'reload'}));
+        }
+        reply.postMessage({ok:true});
+      } catch(error) { reply.postMessage({ok:false,message:'Could not download the elective. Connect to the internet and try again.'}); }
+    });
+    electiveQueue = operation.catch(() => {});
+    event.waitUntil(operation);
+    return;
+  }
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const missing = [];
+      for (const asset of ASSETS) if (!await cache.match(asset)) missing.push(asset);
+      if (missing.length) await cache.addAll(missing.map(path => new Request(path, {cache:'reload'})));
+      reply.postMessage({ok:true, restored:missing.length});
+    } catch (error) {
+      reply.postMessage({ok:false, message:'Could not restore all missing course assets. Try again when online.'});
     }
   })());
 });

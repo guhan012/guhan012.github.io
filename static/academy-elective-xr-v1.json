@@ -1,0 +1,49 @@
+{
+  "id": "xr",
+  "version": 1,
+  "title": "XR foundations: Space and perspective",
+  "subject": "XR",
+  "minutes": 7,
+  "lab": "xr-perspective",
+  "intro": "Explore how a virtual camera maps three-dimensional space to a two-dimensional view, using an original simple geometry experiment.",
+  "sections": [
+    [
+      "Where an object is",
+      "A position describes the location of an object. A camera or head pose defines where the viewer is and which direction the viewer faces; the view transform relates the scene to that viewpoint."
+    ],
+    [
+      "How large the object looks",
+      "In a simple perspective camera with a fixed lens, apparent size decreases with distance. A projection transforms positions to the image. A headset can provide separate calibrated view and projection data for each eye."
+    ],
+    [
+      "Apply this to immersive design",
+      "A headset experience must respect its calibrated field of view. Scale, position, and stable tracking help a learner understand their surroundings. Our two-dimensional exercise illustrates one relationship, without requesting camera, headset, or motion permission."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "xr-q1",
+      "question": "An object is twice as far away from a fixed perspective camera. Approximately how wide does it appear?",
+      "options": {
+        "A": "Twice as wide",
+        "B": "Unchanged",
+        "C": "Half as wide"
+      },
+      "answer": "C",
+      "explanation": "At fixed focal length, apparent width is proportional to inverse distance in the simplified pinhole model."
+    },
+    {
+      "id": "xr-q2",
+      "question": "A headset supplies a calibrated projection matrix for a specific eye. What is the appropriate starting point?",
+      "options": {
+        "A": "Use the supplied projection to render that view",
+        "B": "Randomly change the field of view every frame",
+        "C": "Assume both eyes always have an identical viewpoint"
+      },
+      "answer": "A",
+      "explanation": "Use device-provided calibrated view information rather than inventing optics or viewing geometry."
+    }
+  ],
+  "source": "MDN WebXR — A perspective retrospective",
+  "source_url": "https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API/Perspective"
+}
