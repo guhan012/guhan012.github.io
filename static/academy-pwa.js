@@ -3,7 +3,7 @@
 if (new URLSearchParams(location.search).get('recovery') === '1') return;
 
 globalThis.ACADEMY_OFFLINE_MODE = true;
-const ACADEMY_CACHE_NAME = 'academy-offline-v31';
+const ACADEMY_CACHE_NAME = 'academy-offline-v32';
 const ELECTIVES = globalThis.PikachuAcademyElectives;
 
 function setAcademyStatus(message, state) {

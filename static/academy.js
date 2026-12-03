@@ -538,6 +538,29 @@
       h('button', { type: 'button', className: 'ach-btn ach-btn-secondary', onClick: async () => { await showPracticeLabs(); openTrackLab(pick); } }, 'Open lab'));
   }
 
+  const SESSION_MINUTES = [5, 10, 20, 25, 30, 60];
+
+  function sessionMinutes(dailyMinutes) {
+    try {
+      const selected = Number(sessionStorage.getItem('pikachu-academy-session-minutes'));
+      if (SESSION_MINUTES.includes(selected)) return selected;
+    } catch { /* The daily preference remains usable if session storage is unavailable. */ }
+    return dailyMinutes;
+  }
+
+  function renderSessionChoice(minutes, update) {
+    const options = [...new Set([...SESSION_MINUTES, minutes])].sort((a, b) => a - b);
+    const select = h('select', { className: 'ach-settings-select', 'aria-label': 'Time available' },
+      ...options.map(value => h('option', { value: String(value) }, `${value} min`)));
+    select.value = String(minutes);
+    select.addEventListener('change', () => {
+      const value = Number(select.value);
+      try { sessionStorage.setItem('pikachu-academy-session-minutes', String(value)); } catch {}
+      update(value);
+    });
+    return h('label', { className: 'ach-session-choice' }, 'Time available', select);
+  }
+
   async function renderTodayScreen() {
     const container = qs('.ach-today-body');
     if (!container) return;
@@ -591,6 +614,8 @@
     const greeting = hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     const firstName = String(profile.display_name || '').trim().split(/\s+/)[0];
     const minutesGoal = _state.preferences.dailyGoalMinutes || 25;
+    let availableMinutes = sessionMinutes(minutesGoal);
+    const dueNow = concepts.filter(concept => concept.review_due_at && Date.parse(concept.review_due_at) <= Date.now());
     const lessonWorld = worlds.find(world => world.world === activeWorld?.world);
     const focusGap = path?.focus_lesson_id && path.focus_lesson_id !== path.next_lesson_id ? path.focus_lesson_title : '';
     const whyText = !calibrated
@@ -602,17 +627,44 @@
           : `The next step in ${lessonWorld?.title || 'your current world'}, on your AI-first path.`;
     const conceptId = conceptForLesson(lessonId);
     const lessonMinutes = path?.estimated_minutes || lesson?.estimated_minutes || null;
+    const sessionNote = h('p', { className: 'ach-today-lede', role: 'status' });
+    const openLesson = async () => {
+      await loadLesson(lessonId);
+      if (_state.lesson.data?.lesson_id === lessonId) showScreen('lesson');
+    };
+    const primary = h('button', { type: 'button', className: 'ach-btn ach-btn-primary ach-today-continue' });
+    let startSession = openWorlds;
+    primary.addEventListener('click', () => startSession());
+    function updateSession(minutes) {
+      availableMinutes = minutes;
+      const reviewFirst = dueNow.length > 0 && (minutes <= 10 || !lesson);
+      if (reviewFirst) {
+        primary.textContent = 'Start a short review';
+        sessionNote.textContent = 'Review up to three due ideas. The rest stay available for another session.';
+        startSession = () => startDiagnostic('review');
+      } else if (lesson) {
+        const partial = (lessonMinutes || 10) > minutes;
+        primary.textContent = partial ? 'Start a short lesson session' : calibrated ? 'Continue learning' : 'Start learning';
+        sessionNote.textContent = partial
+          ? 'Start with the first idea. Completed checks save as you go, so you can return later.'
+          : 'Start with one concept. Add a lab or more practice if you have time.';
+        startSession = openLesson;
+      } else {
+        primary.textContent = 'Explore learning worlds';
+        sessionNote.textContent = 'Revisit a lesson or choose a practice lab.';
+        startSession = openWorlds;
+      }
+      if (optionalLab) optionalLab.hidden = minutes < 20;
+    }
+    const optionalLab = dailyLabQuest();
+    const sessionChoice = renderSessionChoice(availableMinutes, updateSession);
+    updateSession(availableMinutes);
     const hero = h('section', { className: 'ach-today-hero', 'aria-labelledby': 'ach-today-greeting' },
       h('div', { className: 'ach-today-copy' },
         h('span', { className: 'ach-eyebrow' }, nowDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })),
         h('h1', { id: 'ach-today-greeting' }, firstName ? `${greeting}, ${firstName}.` : `${greeting}.`),
-        h('p', { className: 'ach-today-lede' }, lesson
-          ? calibrated
-            ? `Pick up with ${lesson.title}. Your ${minutesGoal}-minute session is ready.`
-            : `Your ${minutesGoal}-minute session is ready. One idea, a little practice, and a short review.`
-          : calibrated
-            ? 'You’re caught up for now. A short review or a lab keeps ideas fresh.'
-            : 'A quick calibration finds the right place to begin.'),
+        sessionChoice,
+        sessionNote,
         lesson ? h('article', { className: 'ach-today-focus' },
           h('span', { className: 'ach-today-focus-label' }, calibrated ? 'Continue with' : 'Start with'),
           h('h2', { className: 'ach-today-focus-title' }, lesson.title),
@@ -625,13 +677,7 @@
           projectLine(conceptId)
         ) : null,
         h('div', { className: 'ach-today-actions' },
-          h('button', {
-            type: 'button',
-            className: 'ach-btn ach-btn-primary ach-today-continue',
-            onClick: lesson && lessonId
-              ? async () => { await loadLesson(lessonId); showScreen('lesson'); }
-              : openWorlds,
-          }, lesson ? (calibrated ? 'Continue learning' : 'Start learning') : 'Explore learning worlds'),
+          primary,
           lesson ? h('button', { type: 'button', className: 'ach-text-button ach-today-browse', onClick: openWorlds }, 'Choose something else') : null)
       ),
       h('div', { className: 'ach-today-orbit', 'aria-hidden': 'true' },
@@ -643,7 +689,6 @@
     }
 
     // Daily quests: each is backed by real local data. Forgiving rhythm, no streak to protect.
-    const dueNow = concepts.filter(c => c.review_due_at && Date.parse(c.review_due_at) <= Date.now());
     const unassessed = (_state.knowledgeGraph?.first_week_queue || []).length;
     const firstWeekQuests = _state.assessmentPolicy?.checks_required !== false;
     const quest = (state, title, detail, action, extra) => h('li', { className: `ach-quest ${state}` },
@@ -666,7 +711,7 @@
         ? quest('open', `Calibrate ${Math.min(unassessed, 3)} more ${Math.min(unassessed, 3) === 1 ? 'area' : 'areas'}`, 'Show what you already know so lessons can be skipped.',
           h('button', { type: 'button', className: 'ach-btn ach-btn-secondary', onClick: () => startDiagnostic('unassessed') }, 'Assess next'))
         : null,
-      dailyLabQuest());
+      optionalLab);
     const allDone = goalDone && !dueNow.length && !(unassessed && firstWeekQuests);
     const goalCard = h('section', { className: 'ach-today-goal ach-quests', 'aria-label': 'Daily quests' },
       h('div', { className: 'ach-today-section-heading' },
