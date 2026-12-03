@@ -3,7 +3,7 @@
 if (new URLSearchParams(location.search).get('recovery') === '1') return;
 
 globalThis.ACADEMY_OFFLINE_MODE = true;
-const ACADEMY_CACHE_NAME = 'academy-offline-v28';
+const ACADEMY_CACHE_NAME = 'academy-offline-v29';
 const ELECTIVES = globalThis.PikachuAcademyElectives;
 
 function setAcademyStatus(message, state) {
@@ -36,7 +36,9 @@ async function sendDownloadRequest(message) {
 }
 async function refillCoreDownloads() {
   await sendDownloadRequest({type:'ACADEMY_REFILL_CORE'});
-  return verifyCoreDownloads();
+  const result=await verifyCoreDownloads();
+  scheduleDownloadStatus();
+  return result;
 }
 async function electiveDownloads() {
   const cache = await caches.open(ELECTIVES.cacheName);
@@ -45,7 +47,9 @@ async function electiveDownloads() {
 }
 async function downloadElective(id,limit) {
   await sendDownloadRequest({type:'ACADEMY_DOWNLOAD_ELECTIVE',id,limit});
-  return electiveDownloads();
+  const result=await electiveDownloads();
+  scheduleDownloadStatus();
+  return result;
 }
 // Safe removal: only downloaded elective files whose lesson is completed; learner records live in IndexedDB and are never touched.
 async function removeCompletedElectives() {
@@ -55,6 +59,7 @@ async function removeCompletedElectives() {
   for (const {id, path} of ELECTIVES.entries) {
     if (state.completed?.[id] && await cache.delete(path)) removed.push(id);
   }
+  scheduleDownloadStatus();
   return { removed };
 }
 async function storageReport() {
@@ -98,9 +103,32 @@ globalThis.PikachuAcademyInstall = Object.freeze({
 // A newly activated worker must not force a reload while a learner is answering.
 let academyBootReady=false;
 let activeAcademyController=navigator.serviceWorker?.controller||null;
+let academyUpdateReady=false;
+let downloadStatusTimer, downloadStatusRevision=0;
+async function refreshDownloadStatus() {
+  const revision=++downloadStatusRevision;
+  const [core, optional]=await Promise.all([verifyCoreDownloads(), electiveDownloads()]);
+  if(revision!==downloadStatusRevision || !academyBootReady || academyUpdateReady) return;
+  if(!core.ready) {
+    setAcademyStatus('Some offline files are missing. Reconnect to prepare your lessons.', 'error');
+    return;
+  }
+  const count=core.lessonCount+Object.values(optional).filter(Boolean).length;
+  setAcademyStatus(`${count} lessons downloaded · progress stays on this device`, 'ready');
+}
+function scheduleDownloadStatus() {
+  if(!academyBootReady || academyUpdateReady) return;
+  clearTimeout(downloadStatusTimer);
+  downloadStatusTimer=setTimeout(()=>refreshDownloadStatus().catch(()=>{
+    if(!academyUpdateReady) setAcademyStatus('Offline downloads could not be verified. Reconnect and try again.', 'error');
+  }),100);
+}
+document.addEventListener('academy-flight-status',scheduleDownloadStatus);
 navigator.serviceWorker?.addEventListener('controllerchange',()=>{
   const next=navigator.serviceWorker.controller;
   if(academyBootReady && activeAcademyController && next && next!==activeAcademyController){
+    academyUpdateReady=true;
+    clearTimeout(downloadStatusTimer);
     setAcademyStatus('Update ready · reload when you finish this lesson', 'ready');
   }
   activeAcademyController=next;
@@ -128,8 +156,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (!cached) throw new Error('Offline files are not fully cached. Reopen this page while online to finish preparing.');
     await globalThis.PikachuAcademyV2.activate(document.getElementById('academy-root'));
-    setAcademyStatus(`${globalThis.PikachuAcademyOffline.lessonCount} lessons downloaded · progress stays on this device`, 'ready');
     activeAcademyController=navigator.serviceWorker?.controller||null;academyBootReady=true;
+    await refreshDownloadStatus();
   } catch (error) {
     setAcademyStatus(error.message || 'Offline setup failed.', 'error');
   }
