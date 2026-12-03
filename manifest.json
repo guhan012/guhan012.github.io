@@ -1,6 +1,6 @@
 {
   "name": "academy-pwa-release-candidate",
-  "built_from_commit": "b44aed06ab862f0812f49ef024fc979697ec4d93",
+  "built_from_commit": "f52c0c54dea1db24b2bfbaea3d1a813684f2f317",
   "static_dirty": false,
   "assets": {
     "static/academy-elective-cyber-account-auth-v1.json": {
@@ -84,28 +84,28 @@
       "sha256": "ec6988178a57e14e5da37e2331eae047498b4cafeda18b97d2b34a6df76f2757"
     },
     "static/academy-personal-sync.js": {
-      "bytes": 8117,
-      "sha256": "49c082fe81f2ffddc52d7e67e3d5103eb255a129cf1b50c9d96ba1cc4e0ccb5c"
+      "bytes": 9259,
+      "sha256": "4e424f95bd64e59706357b3a54eec6e92a6163574788000cffc64139d129cb33"
     },
     "static/academy-pwa.css": {
-      "bytes": 85798,
-      "sha256": "e687fd4177cfce7ae4a828b3ff006a9bf5649c2993244197897224ae75999c13"
+      "bytes": 131491,
+      "sha256": "261d6bcc55d4cc41ffa63269f4c62f9d3aa4e3e0ed20648e5fa714d7c5b57271"
     },
     "static/academy-pwa.html": {
       "bytes": 2541,
-      "sha256": "e3893e8e44ab9b379541a207d6bda384bacc89afb35d31138e7aad230db34743"
+      "sha256": "0fa9af971b2b1ebc2f85957e3b46ba60c9294c85e70237b43fc10b945ebc02a1"
     },
     "static/academy-pwa.js": {
       "bytes": 7715,
-      "sha256": "f9491be4f4cabf78d01180e9b60455e49466e3f9dbd6431618ac1fa0ecb518ac"
+      "sha256": "cd98e941e4fd4ad3e9846524685e32c57467cc056bb11ece3c876595b3ac11dd"
     },
     "static/academy-recovery.js": {
       "bytes": 8503,
-      "sha256": "879cc3158037fc8568668097d6456e516c65215f88251570f153c7caa6eb2c7a"
+      "sha256": "5f9b33fff1598923d335b3ce461ab43d1881a8b19f6a4074d3f26d2114954025"
     },
     "static/academy-sw.js": {
       "bytes": 5860,
-      "sha256": "684fa450aa6c32aac7b1ab892b301dd414683bd20fea15c8d4a08dd8b6d70d6c"
+      "sha256": "96e1c01ea853fc32c32cff260977676d76e1eb5fc7d40ff42d6972e16ce32b8c"
     },
     "static/academy-sync-transport.js": {
       "bytes": 13855,
@@ -116,8 +116,8 @@
       "sha256": "05cb25eb4dffce350f568b2b92ab9ba95b7d4cc5e756615bd49ccfa686da9e88"
     },
     "static/academy.js": {
-      "bytes": 257325,
-      "sha256": "ac4b29cea4a399b714ad7ef77ab98fe448c6c74bd78aa6e065f4b10bc4601a01"
+      "bytes": 282845,
+      "sha256": "97259b8deafaa93f079aca5c38cd4c9c33555407ff6e43e2610fd2c9809a3818"
     }
   }
 }
