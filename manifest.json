@@ -1,6 +1,6 @@
 {
   "name": "academy-pwa-release-candidate",
-  "built_from_commit": "41f1f3089efa20c258f8809a8e7b7ab6b7ff6f36",
+  "built_from_commit": "b6d96e6758e74ea1959eb6094207443d52582852",
   "static_dirty": false,
   "assets": {
     "static/academy-elective-cyber-account-auth-v1.json": {
@@ -80,8 +80,8 @@
       "sha256": "049175807fe91dd6adf0712cae342f2b2ebcba23011ae4c6fa23a9eb760bdae2"
     },
     "static/academy-offline.js": {
-      "bytes": 84621,
-      "sha256": "ec6988178a57e14e5da37e2331eae047498b4cafeda18b97d2b34a6df76f2757"
+      "bytes": 84874,
+      "sha256": "37d0d42907d27ded6733885554f9bb11348b38170e0eeff6813d8be38ce94045"
     },
     "static/academy-personal-sync.js": {
       "bytes": 9259,
@@ -93,19 +93,19 @@
     },
     "static/academy-pwa.html": {
       "bytes": 2541,
-      "sha256": "d7ac60476ea576c1b0d7e2fa92f07a6268c06bcd9c09a8cc78a098ff14097fc4"
+      "sha256": "8260d30d058a850dcf0e9ebe8325b696792bb8d17cc21278a5990adc4a0791a8"
     },
     "static/academy-pwa.js": {
       "bytes": 7715,
-      "sha256": "a00657553f4ef22fb09cf5249f0b9f550728e03b19aa423b942a74aa43c3c992"
+      "sha256": "bae0875cd92fe0b05e50456ac09873573797834f40ec1dd860bea43975446d12"
     },
     "static/academy-recovery.js": {
       "bytes": 8503,
-      "sha256": "771e9005cef6c302ac2ba5ce0e871c5d633c51107f9a9929c8a5f444f6ac9780"
+      "sha256": "70c53d54cca0aeb33e234945099b2ba0f014fa1035dd32ba59e2b24a16886951"
     },
     "static/academy-sw.js": {
       "bytes": 5860,
-      "sha256": "264e105d05786da15d3d3e6dc40e6277000bd32aba6632c01b7f1eb4d8300a4c"
+      "sha256": "31382dbab04503f4f2e45f179a747b9a36746da3d41254ba97d6a4349298b4d8"
     },
     "static/academy-sync-transport.js": {
       "bytes": 13855,

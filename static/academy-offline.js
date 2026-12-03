@@ -772,15 +772,19 @@
   function selectPracticalChecks(confidence, state = null, focus = null) {
     const ratings = normalizeConfidence(confidence);
     const areaById = new Map(pack.onboarding.areas.map(area => [area.id, area]));
+    if (focus === 'review' && state) {
+      const now = clockNow().getTime();
+      const due = pack.onboarding.areas
+        .map(area => ({area, at: Date.parse(state.knowledge_graph.concepts[area.id]?.review_due_at)}))
+        .filter(item => item.at <= now)
+        .sort((a, b) => a.at - b.at || a.area.priority - b.area.priority);
+      const checkByConcept = new Map(pack.onboarding.checks.map(check => [check.concept_id, check]));
+      return due.map(({area}) => checkByConcept.get(area.id)).filter(Boolean).slice(0, 3);
+    }
     const available = focus === 'unassessed' && state
       ? new Set(pack.onboarding.areas.filter(area =>
           state.knowledge_graph.concepts[area.id]?.status === 'unassessed').map(area => area.id))
-      : focus === 'review' && state
-        ? new Set(pack.onboarding.areas.filter(area => {
-            const dueAt = state.knowledge_graph.concepts[area.id]?.review_due_at;
-            return dueAt && Date.parse(dueAt) <= clockNow().getTime();
-          }).map(area => area.id))
-        : new Set(areaById.keys());
+      : new Set(areaById.keys());
     const selected = Object.keys(ratings).filter(id => available.has(id)).sort((a, b) =>
       ratings[a] - ratings[b] || areaById.get(a).priority - areaById.get(b).priority
     ).slice(0, 3);
