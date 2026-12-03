@@ -1,12 +1,9 @@
 'use strict';
 
-const CACHE_NAME = 'academy-offline-v27';
+importScripts('/static/academy-electives.js?v=28');
+const CACHE_NAME = 'academy-offline-v28';
 const APP_PATH = '/static/academy-pwa.html';
-const ELECTIVE_CACHE = 'academy-electives-v1';
-const ELECTIVE_PATHS = Object.freeze({
-  cyber: '/static/academy-elective-cyber-v1.json',
-  xr: '/static/academy-elective-xr-v1.json',
-});
+const ELECTIVES = self.PikachuAcademyElectives;
 let electiveQueue = Promise.resolve();
 const ASSETS = [
   APP_PATH,
@@ -19,6 +16,7 @@ const ASSETS = [
   '/static/academy-pwa.js',
   '/static/academy-flight.js',
   '/static/academy-recovery.js',
+  '/static/academy-electives.js',
     '/static/academy-journal.js',
     '/static/academy-sync-transport.js',
     '/static/academy-personal-sync.js',
@@ -52,11 +50,12 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
       url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return;
 
-  if (Object.values(ELECTIVE_PATHS).includes(url.pathname)) {
+  const elective = ELECTIVES.resolve(url.pathname);
+  if (elective) {
     event.respondWith((async () => {
-      const cache = await caches.open(ELECTIVE_CACHE);
-      const saved = await cache.match(url.pathname);
-      if (saved) return saved;
+      const cache = await caches.open(ELECTIVES.cacheName);
+      const saved = await cache.match(elective.path);
+      if (saved && await ELECTIVES.read(elective.id, saved.clone())) return saved;
       // Sync may validate past elective records without silently increasing travel
       // downloads. This exact allowlisted reference is used in memory only.
       if (url.search === '?academy-sync-reference=1') {
@@ -104,20 +103,25 @@ self.addEventListener('message', event => {
   if (event.data.type === 'ACADEMY_CACHE_VERSION') { reply.postMessage({cache: CACHE_NAME}); return; }
   if (event.data.type === 'ACADEMY_DOWNLOAD_ELECTIVE') {
     const {id,limit} = event.data;
-    if (!Object.hasOwn(ELECTIVE_PATHS,id) || ![0,1,2].includes(limit)) {
+    const elective = ELECTIVES.get(id);
+    if (!elective || !Number.isInteger(limit) || limit < 0 || limit > ELECTIVES.entries.length) {
       reply.postMessage({ok:false,message:'Invalid elective download request.'});
       return;
     }
     const operation = electiveQueue.then(async () => {
       try {
-        const cache = await caches.open(ELECTIVE_CACHE);
-        const path = ELECTIVE_PATHS[id];
-        if (!await cache.match(path)) {
-          const cached = await Promise.all(Object.values(ELECTIVE_PATHS).map(p => cache.match(p)));
+        const cache = await caches.open(ELECTIVES.cacheName);
+        if (!await ELECTIVES.read(id, await cache.match(elective.path))) {
+          const cached = await Promise.all(ELECTIVES.entries.map(async entry =>
+            ELECTIVES.read(entry.id, await cache.match(entry.path))));
           if (cached.filter(Boolean).length >= limit) {
             reply.postMessage({ok:false,message:'Increase your optional lesson limit before downloading another pack.'});return;
           }
-          await cache.add(new Request(path,{cache:'reload'}));
+          const response = await fetch(new Request(elective.path, {cache: 'reload', redirect: 'error'}));
+          if (!await ELECTIVES.read(id, response.clone())) {
+            reply.postMessage({ok:false,message:'The download did not match the reviewed lesson. Try again when online.'});return;
+          }
+          await cache.put(elective.path, response);
         }
         reply.postMessage({ok:true});
       } catch(error) { reply.postMessage({ok:false,message:'Could not download the elective. Connect to the internet and try again.'}); }

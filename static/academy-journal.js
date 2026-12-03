@@ -1,5 +1,7 @@
 'use strict';
 (function (root) {
+  const electives = root.PikachuAcademyElectives || (typeof module === 'object' && module.exports
+    ? require('./academy-electives.js') : null);
   const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
   const ROUTES = new Set(['/lesson/answer', '/lesson/complete', '/lesson/read', '/lesson/confidence',
     '/diagnostic', '/review/later', '/practice-labs/check', '/personal/preferences']);
@@ -19,7 +21,7 @@
   }
   function clone(value) { return JSON.parse(canonical(value)); }
   function validRoute(path) {
-    return ROUTES.has(path) || /^\/lesson\/w\d+l\d+\/mastery-check$/.test(path) || /^\/elective\/(cyber|xr)(\/read)?$/.test(path);
+    return ROUTES.has(path) || /^\/lesson\/w\d+l\d+\/mastery-check$/.test(path) || Boolean(electives?.route(path));
   }
   function validateEvent(event) {
     if (!event || !UUID.test(event.id) || !UUID.test(event.device_id) ||

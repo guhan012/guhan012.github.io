@@ -6,6 +6,8 @@
   const DB_VERSION = 2;
   const STORE = 'records';
   const DATA_URL = '/static/academy-offline-data.json';
+  const ELECTIVES = globalThis.PikachuAcademyElectives;
+  const electiveIds = Array.isArray(ELECTIVES?.entries) ? ELECTIVES.entries.map(entry => entry.id) : [];
   const ASSET_PATHS = [
     '/static/academy-pwa.html',
     '/static/academy-manifest.webmanifest',
@@ -17,6 +19,7 @@
     '/static/academy-pwa.js',
     '/static/academy-flight.js',
     '/static/academy-recovery.js',
+    '/static/academy-electives.js',
     '/static/academy-journal.js',
     '/static/academy-sync-transport.js',
     '/static/academy-personal-sync.js',
@@ -222,11 +225,11 @@
       }
       const mastery = event.path.match(/^\/lesson\/(w\d+l\d+)\/mastery-check$/);
       if (mastery) return submitMasteryCheck(state, mastery[1], body.answers);
-      const elective = event.path.match(/^\/elective\/(cyber|xr)(\/read)?$/);
+      const elective = ELECTIVES?.route(event.path);
       if (elective) {
-        const lesson = electives[elective[1]];
+        const lesson = electives[elective.id];
         if (!lesson) return {error: 'elective_not_downloaded'};
-        if (!elective[2]) return submitElective(state, lesson, body.answers);
+        if (!elective.read) return submitElective(state, lesson, body.answers);
         if (assessmentPolicy(state).checks_required) return {error: 'first_week_checks_required'};
         if (!state.profile.read_electives[lesson.id]) state.profile.read_electives[lesson.id] = clockNow().toISOString();
         return {recorded: true};
@@ -302,12 +305,11 @@
     for (const event of journal.events) validateRecordedBody(journal.base, event.path, event.body);
   }
   let personalReferencePacks = {};
-  async function personalElectives(journal) {
+  async function personalElectives(journal, includeLocal) {
     const result = {};
-    const local = await readPersonalRecord('personal-journal');
-    for (const id of ['cyber', 'xr']) {
-      const needed = [...(local?.events || []), ...(journal?.events || [])].some(event => event.path.startsWith('/elective/' + id));
-      if (!needed) continue;
+    const local = includeLocal ? await readPersonalRecord('personal-journal') : null;
+    const needed = new Set([...(local?.events || []), ...journal.events].map(event => ELECTIVES?.route(event.path)?.id).filter(Boolean));
+    for (const id of needed) {
       if (!personalReferencePacks[id]) personalReferencePacks[id] = await electivePack(id, true);
       result[id] = personalReferencePacks[id];
       if (!result[id]) {
@@ -338,7 +340,7 @@
       ['/personal/merge', '/personal/join'].includes(normalized) ? body?.journal : null;
     if (journal) {
       // Network preparation must never occupy the local learning write queue.
-      return ready.then(() => { validatePersonalJournal(journal); return personalElectives(journal); })
+      return ready.then(() => { validatePersonalJournal(journal); return personalElectives(journal, normalized === '/personal/merge'); })
         .then(electives => enqueueMutation(method, path, body, electives));
     }
     return enqueueMutation(method, path, body, {});
@@ -1045,45 +1047,22 @@
     return { xp_awarded: xp, new_achievements: newAchievements, profile: state.profile };
   }
 
-  const ELECTIVE_PATHS = { cyber:'/static/academy-elective-cyber-v1.json', xr:'/static/academy-elective-xr-v1.json' };
   async function electivePack(id, allowNetwork = false) {
-    if (!Object.hasOwn(ELECTIVE_PATHS,id) || !globalThis.caches) return null;
-    const cache = await caches.open('academy-electives-v1');
-    let response = await cache.match(ELECTIVE_PATHS[id]);
-    if (!response && allowNetwork) {
-      const controller = new AbortController();
-      let timeout;
-      try {
-        response = await Promise.race([
-          fetch(ELECTIVE_PATHS[id] + '?academy-sync-reference=1', {cache: 'no-store', signal: controller.signal}).then(async result => {
-            if (!result.ok) return null;
-            const data = await result.json();
-            return {json: async () => data};
-          }),
-          new Promise(resolve => { timeout = setTimeout(() => { controller.abort(); resolve(null); }, 3000); })
-        ]);
-      } catch {} finally { clearTimeout(timeout); }
-    }
-    if (!response) return null;
-    let lesson;
-    try { lesson = await response.json(); } catch { return null; }
-    const expected = {
-      cyber: ['defensive-privacy','https://csrc.nist.gov/glossary/term/least_privilege'],
-      xr: ['xr-perspective','https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API/Perspective']
-    }[id];
-    const nonempty = value => typeof value === 'string' && value.trim().length > 0;
-    if (!lesson || lesson.id !== id || lesson.version !== 1 ||
-        lesson.lab !== expected[0] || lesson.source_url !== expected[1] ||
-        ![lesson.title,lesson.subject,lesson.intro,lesson.source].every(nonempty) ||
-        !Number.isInteger(lesson.minutes) || lesson.minutes < 1 ||
-        !Array.isArray(lesson.sections) || !lesson.sections.length ||
-        lesson.sections.some(section => !Array.isArray(section) || section.length !== 2 || !section.every(nonempty)) ||
-        !Array.isArray(lesson.questions) || !lesson.questions.length ||
-        new Set(lesson.questions.map(q => q?.id)).size !== lesson.questions.length ||
-        lesson.questions.some(q => !q || ![q.id,q.question,q.explanation].every(nonempty) ||
-          !q.options || typeof q.options !== 'object' || Array.isArray(q.options) ||
-          !Object.values(q.options).every(nonempty) || !Object.hasOwn(q.options,q.answer))) return null;
-    return lesson;
+    const entry = ELECTIVES?.get(id);
+    if (!entry || !globalThis.caches) return null;
+    const cache = await caches.open(ELECTIVES.cacheName);
+    const saved = await ELECTIVES.read(id, await cache.match(entry.path));
+    if (saved || !allowNetwork) return saved;
+    const controller = new AbortController();
+    let timeout;
+    try {
+      return await Promise.race([
+        fetch(entry.path + '?academy-sync-reference=1', {cache: 'no-store', signal: controller.signal})
+          .then(response => ELECTIVES.read(id, response)),
+        new Promise(resolve => { timeout = setTimeout(() => { controller.abort(); resolve(null); }, 3000); })
+      ]);
+    } catch { return null; }
+    finally { clearTimeout(timeout); }
   }
   function publicElective(state, lesson) {
     const {questions, ...content} = lesson;
@@ -1269,7 +1248,7 @@
         Object.hasOwn(pack.achievements,a.achievement_id) && string(a.title,200) && string(a.description,1000) &&
         a.xp_bonus===pack.achievements[a.achievement_id].xp_bonus && date(a.unlocked_at)) ||
       !map(p.read_lessons,lessonIds,date) ||
-      !map(p.read_electives || {},['cyber','xr'],date) ||
+      !map(p.read_electives || {},electiveIds,date) ||
       !map(p.lesson_confidence,lessonIds,c=>keys(c,['choice','at']) && ['know','learn'].includes(c.choice) && date(c.at))) fail();
     if(!map(state.attempts,lessonIds,(attempts,id)=>map(attempts,findLesson(id).exercises.map(e=>e.id),a=>
       keys(a,['count','mastered','last_answer','last_correct']) && integer(a.count,10000) && a.count>0 &&
@@ -1278,7 +1257,7 @@
       !map(state.mastery_skips,Object.keys(MASTERY_CHECKS),(v,id)=>keys(v,['checked_at','correct','total']) &&
         date(v.checked_at) && v.correct===MASTERY_CHECKS[id].length && v.total===v.correct) ||
       !map(state.practice_labs,['matrix','defensive-privacy','xr-perspective'],v=>keys(v,['passed_at']) && date(v.passed_at)) ||
-      !map(state.elective_progress,['cyber','xr'],v=>keys(v,['completed_at','version']) && date(v.completed_at) && v.version===1)) fail();
+      !map(state.elective_progress,electiveIds,(v,id)=>keys(v,['completed_at','version']) && date(v.completed_at) && v.version===ELECTIVES.get(id).version)) fail();
     const rewardKeys = new Set();
     for(const lesson of allLessons()) {
       rewardKeys.add('lesson:'+lesson.id);
@@ -1381,10 +1360,10 @@
           ...allLessons().map(lesson => ({id: lesson.id, title: lesson.title, minutes: lesson.estimated_minutes,
             kind: 'core', completed: lessonResolved(state, lesson.id), review_pending: Object.values(state.knowledge_graph.concepts)
               .some(concept => concept.review_due_at && concept.evidence?.some(item => item.lesson_id === lesson.id))})),
-          ...(pack.offline_electives || []).filter(lesson => ['cyber', 'xr'].includes(lesson.id)).map(lesson => ({...lesson,
-            kind: 'elective', completed: Boolean(state.elective_progress[lesson.id] || state.profile.read_electives[lesson.id]),
-            assessed_completed: Boolean(state.elective_progress[lesson.id]),
-            review_pending: Boolean(state.knowledge_graph.concepts[lesson.id === 'cyber' ? 'cybersecurity' : 'xr_3d']?.review_due_at)}))
+          ...(ELECTIVES?.entries || []).map(({id, title, minutes, concept}) => ({id, title, minutes,
+            kind: 'elective', completed: Boolean(state.elective_progress[id] || state.profile.read_electives[id]),
+            assessed_completed: Boolean(state.elective_progress[id]),
+            review_pending: Boolean(state.knowledge_graph.concepts[concept]?.review_due_at)}))
         ]}));
     }
     if (method === 'POST' && normalized === '/progress-import-preview') {
@@ -1408,9 +1387,9 @@
     if (method === 'GET' && normalized === '/electives') {
       return transaction('readonly', state => ({ completed: state.elective_progress, read:state.profile.read_electives }));
     }
-    const electiveRead=normalized.match(/^\/elective\/(cyber|xr)\/read$/);
-    if(method==='POST' && electiveRead){
-      const lesson=await electivePack(electiveRead[1]);
+    const elective = ELECTIVES?.route(normalized);
+    if(method==='POST' && elective?.read){
+      const lesson=await electivePack(elective.id);
       if(!lesson)return {error:'elective_not_downloaded'};
       return transaction('readwrite',state=>{
         if(assessmentPolicy(state).checks_required)return {error:'first_week_checks_required'};
@@ -1418,9 +1397,8 @@
         return {recorded:true,xp_awarded:0};
       });
     }
-    const elective = normalized.match(/^\/elective\/(cyber|xr)$/);
-    if (elective) {
-      const lesson = await electivePack(elective[1]);
+    if (elective && !elective.read) {
+      const lesson = await electivePack(elective.id);
       if (!lesson) return {error:'elective_not_downloaded',message:'Download the reviewed lesson pack first.'};
       if (method === 'GET') return transaction('readonly',state=>publicElective(state,lesson));
       if (method === 'POST') return transaction('readwrite',state=>submitElective(state,lesson,body?.answers));
@@ -1498,6 +1476,9 @@
   }
 
   const ready = (async () => {
+    if (globalThis.location?.pathname === '/static/academy-pwa.html' && !electiveIds.length) {
+      throw new Error('The reviewed lesson catalogue did not load. Reconnect and reload Academy.');
+    }
     if (globalThis.location?.pathname === '/static/academy-pwa.html' && !globalThis.PikachuAcademyRecovery) {
       throw new Error('The recovery module did not load. Reopen Academy while connected; existing learning has not been changed.');
     }
@@ -1535,6 +1516,7 @@
     });
     await transaction('readwrite', state => state);
   })();
+  ready.catch(() => {}); // The PWA reports startup failure in its status area.
 
   globalThis.PikachuAcademyOffline = {
     ready,

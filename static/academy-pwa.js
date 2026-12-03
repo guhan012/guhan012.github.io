@@ -3,7 +3,8 @@
 if (new URLSearchParams(location.search).get('recovery') === '1') return;
 
 globalThis.ACADEMY_OFFLINE_MODE = true;
-const ACADEMY_CACHE_NAME = 'academy-offline-v27';
+const ACADEMY_CACHE_NAME = 'academy-offline-v28';
+const ELECTIVES = globalThis.PikachuAcademyElectives;
 
 function setAcademyStatus(message, state) {
   const status = document.getElementById('academy-offline-status');
@@ -38,11 +39,9 @@ async function refillCoreDownloads() {
   return verifyCoreDownloads();
 }
 async function electiveDownloads() {
-  const cache = await caches.open('academy-electives-v1');
-  return {
-    cyber: Boolean(await cache.match('/static/academy-elective-cyber-v1.json')),
-    xr: Boolean(await cache.match('/static/academy-elective-xr-v1.json')),
-  };
+  const cache = await caches.open(ELECTIVES.cacheName);
+  return Object.fromEntries(await Promise.all(ELECTIVES.entries.map(async ({id, path}) =>
+    [id, Boolean(await ELECTIVES.read(id, await cache.match(path)))])));
 }
 async function downloadElective(id,limit) {
   await sendDownloadRequest({type:'ACADEMY_DOWNLOAD_ELECTIVE',id,limit});
@@ -51,10 +50,10 @@ async function downloadElective(id,limit) {
 // Safe removal: only downloaded elective files whose lesson is completed; learner records live in IndexedDB and are never touched.
 async function removeCompletedElectives() {
   const state = await globalThis.PikachuAcademyOffline.request('GET', '/electives');
-  const cache = await caches.open('academy-electives-v1');
+  const cache = await caches.open(ELECTIVES.cacheName);
   const removed = [];
-  for (const id of ['cyber', 'xr']) {
-    if (state.completed?.[id] && await cache.delete('/static/academy-elective-' + id + '-v1.json')) removed.push(id);
+  for (const {id, path} of ELECTIVES.entries) {
+    if (state.completed?.[id] && await cache.delete(path)) removed.push(id);
   }
   return { removed };
 }
@@ -113,6 +112,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       throw new Error('The offline learning modules did not load.');
     }
     await globalThis.PikachuAcademyOffline.ready;
+    if (!ELECTIVES?.entries?.length) throw new Error('The reviewed lesson catalogue did not load. Reconnect and reload Academy.');
     let cached = false;
     if ('serviceWorker' in navigator) {
       if (globalThis.PikachuAcademyRecovery) await PikachuAcademyRecovery.ready;

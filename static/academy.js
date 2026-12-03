@@ -27,6 +27,9 @@
   const WORLD_COLORS = ['#7058c7', '#087b68', '#147eaa', '#956311', '#b44952'];
   const PREFERENCES_KEY = 'pikachu-academy-preferences-v1';
   const DEFAULT_PREFERENCES = { dailyGoalLessons: 1, dailyGoalMinutes: 25, appearance: 'auto', motion: 'system', travelMode: false, extraLessonLimit: 0, zapStyle: 'classic', seenZap: null };
+  const electiveRows = () => (globalThis.PikachuAcademyElectives?.entries || []).map(({id, title}) => [id, title.split(':')[0]]);
+  const optionalLessonLimit = () => globalThis.PikachuAcademyElectives?.entries.length ?? 2;
+  const optionalLessonChoices = () => Array.from({length: optionalLessonLimit() + 1}, (_, index) => index);
   const TEACHING_MODES = [
     { key: 'simpler',   label: 'Explain more simply' },
     { key: 'visual',    label: 'Show me visually'    },
@@ -273,7 +276,8 @@
       appearance: ['auto', 'system', 'light', 'dark'].includes(saved.appearance) ? saved.appearance : DEFAULT_PREFERENCES.appearance,
       motion: ['system', 'reduced', 'standard'].includes(saved.motion) ? saved.motion : DEFAULT_PREFERENCES.motion,
       travelMode: saved.travelMode === true,
-      extraLessonLimit: [0,1,2].includes(saved.extraLessonLimit) ? saved.extraLessonLimit : 0,
+      extraLessonLimit: Number.isInteger(saved.extraLessonLimit) && saved.extraLessonLimit >= 0 &&
+        saved.extraLessonLimit <= optionalLessonLimit() ? saved.extraLessonLimit : 0,
       zapStyle: ['classic', 'nightcap', 'scarf', 'goggles', 'crown', 'aurora'].includes(saved.zapStyle) ? saved.zapStyle : 'classic',
       seenZap: Array.isArray(saved.seenZap) ? saved.seenZap.filter(x => typeof x === 'string').slice(0, 10) : null,
     };
@@ -803,7 +807,7 @@
       h('p',{},'Download separately for offline study. These do not replace your ten core AI lessons.'),
       h('p',{},`${Object.values(downloads).filter(Boolean).length} additional lessons downloaded · limit ${_state.preferences.extraLessonLimit}`),
       h('button',{type:'button',className:'ach-btn ach-btn-secondary',onClick:()=>{showScreen('settings');renderSettingsScreen();}},'Change optional lesson limit'),
-      ...[['cyber','Cybersecurity foundations'],['xr','XR foundations']].map(([id,title])=>{
+      ...electiveRows().map(([id,title])=>{
         const info=h('p',{role:'status'},downloads[id]?(elective.completed?.[id]?'Completed · revisit anytime':elective.read?.[id]?'Read · revisit anytime':'Downloaded · ready to study'):'Not downloaded');
         const button=h('button',{type:'button',className:'ach-btn ach-btn-primary',onClick:async()=>{
           if(downloads[id]){await renderElectiveLesson(id);return;}
@@ -3399,7 +3403,7 @@ const BOSS_ROUNDS = [
     choices.addEventListener('change', () => { custom.hidden = choices.value !== 'custom'; saveTarget(); });
     custom.addEventListener('change', saveTarget);
     const optionalLimit = h('select', {'aria-label': 'Additional lesson download limit', className: 'ach-settings-select'},
-      ...[0, 1, 2].map(n => h('option', {value: String(n)}, String(n))));
+      ...optionalLessonChoices().map(n => h('option', {value: String(n)}, String(n))));
     optionalLimit.value = String(_state.preferences.extraLessonLimit);
     optionalLimit.addEventListener('change', () => { _state.preferences.extraLessonLimit = Number(optionalLimit.value); savePreferences(); });
     enabled.addEventListener('change', () => {
@@ -3434,7 +3438,7 @@ const BOSS_ROUNDS = [
     const status = h('p', { role: 'status', className: 'ach-offline-check' }, 'Check that all core files are available before travel.');
     const travel = h('input', { type:'checkbox', 'aria-label':'Travel mode' });
     travel.checked = Boolean(_state.preferences.travelMode);
-    const limit=h('select',{'aria-label':'Additional lesson download limit'},...[0,1,2].map(value=>h('option',{value:String(value)},String(value))));
+    const limit=h('select',{'aria-label':'Additional lesson download limit'},...optionalLessonChoices().map(value=>h('option',{value:String(value)},String(value))));
     limit.value=String(_state.preferences.extraLessonLimit);
     limit.addEventListener('change',()=>{_state.preferences.extraLessonLimit=Number(limit.value);savePreferences();});
     travel.addEventListener('change', () => { _state.preferences.travelMode = travel.checked; savePreferences(); });
@@ -3463,7 +3467,7 @@ const BOSS_ROUNDS = [
       if (!api) return;
       const [core, ele, elState, store] = await Promise.all([api.verify(), api.electives(), _stateElectives(), api.storageReport()]);
       const rows = [['Core AI lessons', core.ready ? `${core.lessonCount} of ${core.lessonCount} ready offline` : 'some files missing', core.ready],
-        ...[['cyber', 'Cybersecurity foundations'], ['xr', 'XR foundations']].map(([id, name]) => [name, ele[id] ? (elState.completed?.[id] ? 'downloaded · completed (can be removed)' : 'downloaded') : 'not downloaded', ele[id]])];
+        ...electiveRows().map(([id, name]) => [name, ele[id] ? (elState.completed?.[id] ? 'downloaded · completed (can be removed)' : 'downloaded') : 'not downloaded', ele[id]])];
       mgmt.replaceChildren(
         h('ul', { className: 'ach-offline-rows' }, ...rows.map(([name, state, ok]) => h('li', { 'data-ok': String(Boolean(ok)) }, h('strong', {}, name), h('span', {}, state)))),
         h('p', {}, `Storage used by the app: ${fmt(store.usage)} of about ${fmt(store.quota)} available. ${store.persisted ? 'The browser has promised to keep this data.' : 'The browser may clear offline data if the device runs low on space or the app is unused for a while; adding it to the Home Screen helps.'}`),
@@ -3475,7 +3479,7 @@ const BOSS_ROUNDS = [
           } }, 'Clear completed optional downloads'),
           h('button', { type: 'button', className: 'ach-btn ach-btn-primary', onClick: async () => {
             mgmtStatus.textContent = 'Preparing for travel…';
-            try { for (const id of ['cyber', 'xr']) if (!(await api.electives())[id]) await api.downloadElective(id, Math.max(_state.preferences.extraLessonLimit, 0)); mgmtStatus.textContent = 'Downloaded what your limit allows. Raise the limit above to take both optional lessons.'; }
+            try { for (const [id] of electiveRows()) if (!ele[id]) await api.downloadElective(id, _state.preferences.extraLessonLimit); mgmtStatus.textContent = 'Optional lessons are ready offline.'; }
             catch (e) { mgmtStatus.textContent = e.message || 'Could not download more lessons.'; }
             paintManagement();
           } }, 'Prepare for travel')),

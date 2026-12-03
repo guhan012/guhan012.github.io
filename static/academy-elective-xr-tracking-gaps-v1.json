@@ -1,0 +1,49 @@
+{
+  "id": "xr-tracking-gaps",
+  "version": 1,
+  "title": "Handle a gap in XR tracking",
+  "subject": "XR",
+  "minutes": 6,
+  "lab": "xr-perspective",
+  "intro": "Work through what a virtual measuring tool should do when it has incomplete information about where a device is.",
+  "sections": [
+    [
+      "Distinguish direction from position",
+      "Orientation describes where a device points. Position describes where it is. A system can have usable orientation and still lack a directly tracked position. In WebXR, a pose may have an emulated position or the requested pose may be unavailable."
+    ],
+    [
+      "Pause the dependent action",
+      "Imagine marking the distance between two points in a room. If the device’s position is being estimated, pause taking new marks and explain why. Keep the previous confirmed measurement visible with its status so a learner can tell what is already saved."
+    ],
+    [
+      "Reconfirm when tracking returns",
+      "Recovering tracking can correct a reported position. Check that a preview lines up before accepting a new mark. Try the perspective lab at two different distances. It illustrates why a change in assumed position can change the image even though the virtual object is unchanged."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "xr-tracking-gaps-q1",
+      "question": "A room-measuring app receives an emulated device position. What should it do with a new precision measurement?",
+      "options": {
+        "A": "Record it as accurate because the orientation still updates",
+        "B": "Pause capture and tell the learner why",
+        "C": "Delete all measurements the learner had previously confirmed"
+      },
+      "answer": "B",
+      "explanation": "A temporary pause prevents an estimate becoming a confirmed measurement. Updated orientation cannot establish accurate position. Losing tracking now does not invalidate earlier confirmed measurements by itself."
+    },
+    {
+      "id": "xr-tracking-gaps-q2",
+      "question": "Tracking resumes and the preview mark jumps slightly. What should happen before the mark is saved?",
+      "options": {
+        "A": "Automatically accept the corrected mark without showing it",
+        "B": "Treat the jump as a change to the dimensions of the real object",
+        "C": "Show the corrected preview and let the learner confirm its placement"
+      },
+      "answer": "C",
+      "explanation": "A corrected preview lets the learner check the result. Automatic acceptance hides the change, and a change in reported pose does not establish a change in the object’s dimensions."
+    }
+  ],
+  "source": "W3C — WebXR Device API, spatial tracking and emulated positions",
+  "source_url": "https://www.w3.org/TR/webxr/#spatial-tracking"
+}

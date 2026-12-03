@@ -1,0 +1,49 @@
+{
+  "id": "cyber-safe-updates",
+  "version": 1,
+  "title": "Recognise a trustworthy update",
+  "subject": "Cybersecurity",
+  "minutes": 5,
+  "lab": "defensive-privacy",
+  "intro": "Learn where trustworthy updates come from and practise deciding what to do when a page tells you to install one.",
+  "sections": [
+    [
+      "Why versions matter",
+      "Updates can repair weaknesses in an operating system, browser or app. Automatic updates on personal devices reduce the time an available fix sits waiting for you to install it."
+    ],
+    [
+      "Choose a trusted route",
+      "If a page demands an urgent install, leave the page and open the device’s update settings, the app’s built-in updater or its usual app store. Check for an update through that route before doing anything else."
+    ],
+    [
+      "Make the decision local",
+      "Suppose an offline course viewer shows an unexpected installer and asks for your contacts. Reading course files does not require sharing contacts. Use the offline privacy lab to practise separating a routine task from an unrelated access request."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "cyber-safe-updates-q1",
+      "question": "A tutorial page claims your browser needs a critical update. Where should you check?",
+      "options": {
+        "A": "Its download button",
+        "B": "The browser’s own update settings or its usual app store",
+        "C": "The first file someone sends you in a chat"
+      },
+      "answer": "B",
+      "explanation": "The browser’s normal update mechanism is the trusted route. An unrelated website or a file sent in a chat does not independently verify the update."
+    },
+    {
+      "id": "cyber-safe-updates-q2",
+      "question": "What is a security benefit of automatic updates on a supported personal device?",
+      "options": {
+        "A": "They make recovery copies unnecessary",
+        "B": "They grant all apps the same permissions",
+        "C": "They reduce the delay before available fixes are installed"
+      },
+      "answer": "C",
+      "explanation": "Automatic updates shorten the wait for fixes. They do not replace recovery copies or alter the purpose and scope of app permissions."
+    }
+  ],
+  "source": "CISA — Secure Our World, Four Easy Ways to Stay Safe Online",
+  "source_url": "https://www.cisa.gov/sites/default/files/2024-09/Secure-Our-World-4-Easy-Ways-Stay-Safe-Online-Tip-Sheet.pdf#page=2"
+}

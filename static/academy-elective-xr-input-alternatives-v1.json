@@ -1,0 +1,49 @@
+{
+  "id": "xr-input-alternatives",
+  "version": 1,
+  "title": "Give an XR action more than one control",
+  "subject": "XR",
+  "minutes": 6,
+  "lab": "xr-perspective",
+  "intro": "Design an alternative control for a simulated XR lesson so that the learning objective stays available across input methods.",
+  "sections": [
+    [
+      "Name the action",
+      "Suppose the skill is selecting the correct specimen. A pinch gesture is one way to select it. The lesson should keep track of the selected specimen and whether the learner confirmed that choice, regardless of the input used."
+    ],
+    [
+      "Offer a second route",
+      "Keep the gesture if it is useful, and also offer a labelled Select control that works with the available keyboard, switch or controller. Make its focus and selected state visible. Both routes should reach the same choices and give the learner the same feedback."
+    ],
+    [
+      "Desk exercise: compare the controls",
+      "For the perspective lab, picture someone selecting a distance with a gesture and someone choosing the same value from a menu. Both should get the same prediction question and result. Verify that an alternative does not skip the exercise or change the score."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "xr-input-alternatives-q1",
+      "question": "Pinching selects an answer in a virtual lesson. Which change gives learners an alternative without altering what the lesson assesses?",
+      "options": {
+        "A": "Offer a labelled Select control that submits the highlighted answer",
+        "B": "Require a faster pinch",
+        "C": "Skip the question and mark it correct when pinching is unavailable"
+      },
+      "answer": "A",
+      "explanation": "The labelled control sends the same choice. A faster pinch preserves the access barrier. Automatically awarding the answer changes what is assessed."
+    },
+    {
+      "id": "xr-input-alternatives-q2",
+      "question": "How would you check that the gesture and alternative control are equivalent?",
+      "options": {
+        "A": "Check that their icons look similar",
+        "B": "Use both to reach every choice and compare the feedback for the same selection",
+        "C": "Test only the gesture if its users can finish the lesson"
+      },
+      "answer": "B",
+      "explanation": "Testing both routes shows whether choosing and confirming produce equivalent results. Matching icons does not establish equivalent behaviour. Testing the gesture alone leaves the alternative unverified."
+    }
+  ],
+  "source": "W3C — XR Accessibility User Requirements, gestural interfaces and interactions",
+  "source_url": "https://www.w3.org/TR/xaur/"
+}

@@ -1,0 +1,49 @@
+{
+  "id": "cyber-account-auth",
+  "version": 1,
+  "title": "Protect an account with a passkey",
+  "subject": "Cybersecurity",
+  "minutes": 6,
+  "lab": "defensive-privacy",
+  "intro": "Compare sign-in methods and plan a safe way back into an account if you lose a device. Work through a fictional account without entering any credentials.",
+  "sections": [
+    [
+      "Separate factors",
+      "A password is something you know. A registered security key is something you have. Sign-in can combine different factors, but two passwords still rely on the same kind of proof."
+    ],
+    [
+      "Tie the sign-in to the service",
+      "A one-time code can be typed into the wrong page. A FIDO passkey or security key uses cryptographic proof tied to the registered service. Your browser and device help check which service may use that credential."
+    ],
+    [
+      "Plan for a lost device",
+      "Before depending on one device, check the account’s supported recovery options. A separately stored recovery code or another registered key may help you regain access. In the offline privacy lab, practice keeping credentials separate from routine course access."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "cyber-account-auth-q1",
+      "question": "A fictional account supports FIDO passkeys and text-message codes. Which option gives the stronger defence against a lookalike sign-in page?",
+      "options": {
+        "A": "A FIDO passkey registered to the real service",
+        "B": "A password followed by a second password",
+        "C": "A one-time code typed into the page asking for it"
+      },
+      "answer": "A",
+      "explanation": "A passkey ties its proof to the registered service. Two passwords are still one kind of factor. A one-time code can be entered into the wrong page."
+    },
+    {
+      "id": "cyber-account-auth-q2",
+      "question": "What preparation helps if you lose the only device currently registered to an important account?",
+      "options": {
+        "A": "Send a recovery code to a shared chat",
+        "B": "Check the service’s recovery options and store an approved recovery method separately",
+        "C": "Write the device’s screen-lock PIN on the device"
+      },
+      "answer": "B",
+      "explanation": "A separately stored, service-supported method can help you recover the account. Sharing a code may expose account access. The lost device’s PIN does not give you an independent way to recover the account."
+    }
+  ],
+  "source": "CISA — Mobile Communications Best Practice Guidance",
+  "source_url": "https://www.cisa.gov/sites/default/files/2024-12/guidance-mobile-communications-best-practices.pdf#page=2"
+}

@@ -2,7 +2,7 @@
 (function () {
   if (new URLSearchParams(location.search).get('recovery') === '1') return;
   const KEY = 'pikachu-academy-flight-v1';
-  const PATHS = {cyber: '/static/academy-elective-cyber-v1.json', xr: '/static/academy-elective-xr-v1.json'};
+  const ELECTIVES = globalThis.PikachuAcademyElectives;
   let config = {target: 20, enabled: false, automatic: true, cleanup: true};
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
@@ -32,7 +32,7 @@
     for (const row of data.lessons) {
       if (!row || ids.has(row.id) || !Number.isFinite(row.minutes) || row.minutes < 1 || row.minutes > 240 ||
           typeof row.title !== 'string' || row.title.length > 300 ||
-          !(row.kind === 'core' && /^w\d+l\d+$/.test(row.id) || row.kind === 'elective' && Object.hasOwn(PATHS, row.id))) throw new Error('The offline lesson catalogue is invalid.');
+          !(row.kind === 'core' && /^w\d+l\d+$/.test(row.id) || row.kind === 'elective' && ELECTIVES.get(row.id))) throw new Error('The offline lesson catalogue is invalid.');
       ids.add(row.id);
     }
     return data;
@@ -58,10 +58,10 @@
   async function cleanCompleted(data, planned) {
     if (!config.cleanup) return [];
     const keep = new Set(planned.map(row => row.id)), removed = [];
-    const cache = await caches.open('academy-electives-v1');
+    const cache = await caches.open(ELECTIVES.cacheName);
     for (const row of data.lessons) {
       if (row.kind === 'elective' && row.assessed_completed && !row.review_pending && !keep.has(row.id) &&
-          await cache.delete(PATHS[row.id])) removed.push(row.id);
+          await cache.delete(ELECTIVES.get(row.id).path)) removed.push(row.id);
     }
     return removed;
   }
@@ -76,7 +76,7 @@
       publish({completed: 1, message: 'Core lessons, assessments, simulations, explanations and images are cached.'});
       for (const [index, row] of extras.entries()) {
         publish({message: 'Downloading ' + row.title + '…'});
-        await PikachuAcademyDownloads.downloadElective(row.id, 2);
+        await PikachuAcademyDownloads.downloadElective(row.id, ELECTIVES.entries.length);
         publish({completed: index + 2});
       }
       const final = await status();

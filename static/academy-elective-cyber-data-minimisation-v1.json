@@ -1,0 +1,49 @@
+{
+  "id": "cyber-data-minimisation",
+  "version": 1,
+  "title": "Collect only the data a feature needs",
+  "subject": "Cybersecurity",
+  "minutes": 6,
+  "lab": "defensive-privacy",
+  "intro": "Design a small learning feature and decide what to collect, what to keep and what you could leave out entirely.",
+  "sections": [
+    [
+      "Start with the result",
+      "Imagine a feature that shows the number of lessons you finished this week. It needs completion information and enough date detail to identify the week. Keeping full answers or private notes does not help it calculate the count."
+    ],
+    [
+      "Reduce detail before storing",
+      "Keep the smallest useful unit. A weekly total may be enough for a simple trend. If an optional feature must list the lessons you finished, keep the lesson identifiers too. Decide which feature each field serves before collecting it."
+    ],
+    [
+      "Give old data a deadline",
+      "A debugging field can outlive the problem it was added to investigate. Revisit retained fields and remove those that serve no current purpose. In the privacy lab, start by identifying the course data the learner actually needs."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "cyber-data-minimisation-q1",
+      "question": "A feature shows only the total number of completed lessons each week. What is a sufficient record for that display?",
+      "options": {
+        "A": "The learner’s full answers and private notes",
+        "B": "A weekly completion count",
+        "C": "The learner’s address book and location history"
+      },
+      "answer": "B",
+      "explanation": "The weekly count directly supports the display. Full answers and notes add detail the display cannot use. Contacts and location have no role in a completion total."
+    },
+    {
+      "id": "cyber-data-minimisation-q2",
+      "question": "A temporary field was introduced to diagnose a problem that has been fixed. What is a sound next step?",
+      "options": {
+        "A": "Check whether any current feature needs it and remove it if none does",
+        "B": "Keep the field forever because storage is cheap",
+        "C": "Copy it into every new report so it is easier to find"
+      },
+      "answer": "A",
+      "explanation": "A review ties retained data to an active purpose. Low storage cost does not create a purpose, and duplicating the field adds exposure without a clear benefit."
+    }
+  ],
+  "source": "Information Commissioner’s Office — Data minimisation",
+  "source_url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/data-minimisation/"
+}

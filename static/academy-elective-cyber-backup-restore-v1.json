@@ -1,0 +1,49 @@
+{
+  "id": "cyber-backup-restore",
+  "version": 1,
+  "title": "Prove that a backup can restore",
+  "subject": "Cybersecurity",
+  "minutes": 7,
+  "lab": "defensive-privacy",
+  "intro": "Work through a restore rehearsal for a fictional project and learn how independent copies help after deletion or device failure.",
+  "sections": [
+    [
+      "Separate copying from recovery",
+      "A synced folder can carry the same deletion to every device. Sync services can offer recovery features, but you need to check what earlier versions they retain. A separately stored backup gives you another source to restore from."
+    ],
+    [
+      "Protect the copy",
+      "Keep a current backup that ordinary file changes cannot immediately reach. For example, disconnect a backup drive after the copy completes. Encrypt sensitive backups and keep an approved way to unlock them if the original device is unavailable."
+    ],
+    [
+      "Desk exercise: plan a rehearsal",
+      "Imagine a folder with a diagram, a text note and an answer sheet. Restore the sample folder to a scratch location, count the expected files and open one from each format. The offline privacy lab rehearses the same habit of restricting access to the files the task needs."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "cyber-backup-restore-q1",
+      "question": "A deletion synced to every device and the service has no history. Which copy could still help?",
+      "options": {
+        "A": "Another shortcut to the same synced folder",
+        "B": "The empty synced folder on a second device",
+        "C": "An independent backup from before the deletion"
+      },
+      "answer": "C",
+      "explanation": "The independent copy preserves an earlier state. A shortcut still points at the same data, and the second device already received the deletion."
+    },
+    {
+      "id": "cyber-backup-restore-q2",
+      "question": "Which rehearsal gives the best evidence that the sample project can be recovered?",
+      "options": {
+        "A": "Restore it to a separate location and check that expected files open",
+        "B": "Check that the backup archive has today’s date",
+        "C": "Overwrite the only working copy during the first trial"
+      },
+      "answer": "A",
+      "explanation": "A separate trial tests recovery while preserving the working copy. A recent timestamp cannot show whether contents are readable. Overwriting the working copy adds unnecessary risk."
+    }
+  ],
+  "source": "CISA and MS-ISAC — Ransomware Guide, backup preparation",
+  "source_url": "https://www.cisa.gov/sites/default/files/publications/CISA_MS-ISAC_Ransomware%20Guide_S508C_.pdf#page=3"
+}

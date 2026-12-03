@@ -1,0 +1,49 @@
+{
+  "id": "xr-motion-choices",
+  "version": 1,
+  "title": "Design a lower-motion route through XR",
+  "subject": "XR",
+  "minutes": 7,
+  "lab": "xr-perspective",
+  "intro": "Decide when motion is part of a learning objective and when a stationary alternative can teach the same idea.",
+  "sections": [
+    [
+      "Identify why the scene moves",
+      "A guided XR lesson might glide the viewer from one display to another. If the task is comparing the displays, the glide may contribute little while making the experience harder to use for people sensitive to motion."
+    ],
+    [
+      "Make the alternative a real choice",
+      "Offer stationary viewpoints, a direct jump with an optional transition, or a fixed-view comparison. Let learners choose before the movement starts and keep an easy way to pause or leave. Different people may find different transitions uncomfortable."
+    ],
+    [
+      "Desk exercise: compare stationary views",
+      "The perspective lab can show a nearby view and a distant view at two fixed positions. A learner can compare apparent widths by switching between those views deliberately. The mathematical observation stays the same with or without an animated camera move."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "xr-motion-choices-q1",
+      "question": "The goal is comparing two exhibits. Which lower-motion alternative keeps that goal intact?",
+      "options": {
+        "A": "Make the automatic camera glide faster",
+        "B": "Hide the second exhibit for learners who request reduced motion",
+        "C": "Offer labelled stationary views of both exhibits"
+      },
+      "answer": "C",
+      "explanation": "Both fixed views preserve the evidence the learner must compare. A faster glide still forces motion. Hiding one exhibit removes an essential part of the task."
+    },
+    {
+      "id": "xr-motion-choices-q2",
+      "question": "When should the learner be able to choose a lower-motion route?",
+      "options": {
+        "A": "Before forced movement begins, with a pause or exit available during the activity",
+        "B": "Only after completing the moving route once",
+        "C": "Only if the learner finishes with a low score"
+      },
+      "answer": "A",
+      "explanation": "An upfront choice lets the learner avoid exposure and pause if needed. Requiring a completed trial or tying the option to scores makes it unavailable when the learner first needs it."
+    }
+  ],
+  "source": "W3C — XR Accessibility User Requirements, vestibular disorders and photosensitivity",
+  "source_url": "https://www.w3.org/TR/xaur/"
+}

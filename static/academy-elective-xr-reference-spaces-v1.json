@@ -1,0 +1,49 @@
+{
+  "id": "xr-reference-spaces",
+  "version": 1,
+  "title": "Place XR objects in the right reference space",
+  "subject": "XR",
+  "minutes": 7,
+  "lab": "matrix",
+  "intro": "Choose where a virtual object’s measurements begin. Use a tabletop sketch and a two-dimensional lab to reason about positions without a headset.",
+  "sections": [
+    [
+      "A position needs an origin",
+      "Imagine a virtual marker one metre above an origin. That fact alone cannot tell you whether the marker is near the floor, a desk or a standing learner’s face. The reference space defines the origin and axes used for the measurement."
+    ],
+    [
+      "Match the origin to the object",
+      "In WebXR, a local-floor space defines height zero at the system’s estimate of floor level. That is a useful starting point for a virtual floor tile. A viewer-relative space moves with the viewer and serves different purposes, such as positioning a reticle in the view."
+    ],
+    [
+      "Convert before comparing",
+      "An object’s local coordinates describe it relative to its own origin. Before comparing a model point to a room marker, express them in the same frame. Use the matrix lab to trace how a point changes when a transform is applied. The lab models a small part of the reasoning with two axes."
+    ]
+  ],
+  "questions": [
+    {
+      "id": "xr-reference-spaces-q1",
+      "question": "A virtual tile belongs at the estimated floor level and should stay there when the learner looks up. Which space is a useful starting point?",
+      "options": {
+        "A": "A space attached to the viewer’s gaze",
+        "B": "The position of the mouse pointer on the screen",
+        "C": "A local-floor reference space"
+      },
+      "answer": "C",
+      "explanation": "Local-floor gives the tile a floor-relative origin. A viewer-attached coordinate changes with the view. A mouse pointer gives a screen location without specifying the room’s floor height."
+    },
+    {
+      "id": "xr-reference-spaces-q2",
+      "question": "A model point and a room marker have the same coordinate numbers, but are measured from different origins. How can you tell whether their positions coincide?",
+      "options": {
+        "A": "Convert both positions to the same reference space and compare them",
+        "B": "Assume equal numbers always identify the same physical point",
+        "C": "Average the two sets of numbers without converting them"
+      },
+      "answer": "A",
+      "explanation": "Common coordinates make the comparison meaningful. Equal numbers can name different places when their origins differ. Averaging measurements from different frames does not fix that mismatch."
+    }
+  ],
+  "source": "W3C — WebXR Device API, XRReferenceSpace",
+  "source_url": "https://www.w3.org/TR/webxr/#xrreferencespace-interface"
+}
