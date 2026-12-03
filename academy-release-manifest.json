@@ -1,0 +1,123 @@
+{
+  "name": "academy-pwa-release-candidate",
+  "built_from_commit": "f52c0c54dea1db24b2bfbaea3d1a813684f2f317",
+  "static_dirty": false,
+  "assets": {
+    "static/academy-elective-cyber-account-auth-v1.json": {
+      "bytes": 2678,
+      "sha256": "53665db3333693244e0099d8f1fafe5d6abdd6fc9794c6ecb0bf87a3769c9866"
+    },
+    "static/academy-elective-cyber-backup-restore-v1.json": {
+      "bytes": 2661,
+      "sha256": "298fdb3c8dee42251d3f3a42185b4e38482346148275f55c28c0439859e803a6"
+    },
+    "static/academy-elective-cyber-data-minimisation-v1.json": {
+      "bytes": 2679,
+      "sha256": "e9e01d3b33430fc65e4cda8cf1b482d9195ba13a22a2a2ab145a8fde2137e85a"
+    },
+    "static/academy-elective-cyber-safe-updates-v1.json": {
+      "bytes": 2432,
+      "sha256": "2345a33962e26fdcc2571c55b68c487938af9a1fe176b98c1030245f0ede440c"
+    },
+    "static/academy-elective-cyber-v1.json": {
+      "bytes": 2277,
+      "sha256": "e0a1b0dd758a8febe03a3da07430688f328fa3d84f3dda259b7b77ec39fbb908"
+    },
+    "static/academy-elective-xr-input-alternatives-v1.json": {
+      "bytes": 2678,
+      "sha256": "c4693d48b4967653894103c55751eeaf3135f16cf44c7b2478eecac310f17df6"
+    },
+    "static/academy-elective-xr-motion-choices-v1.json": {
+      "bytes": 2591,
+      "sha256": "fe952494c618632c7c84350224782b261cc1c2d5e0b716fa1efacba22ecdf344"
+    },
+    "static/academy-elective-xr-reference-spaces-v1.json": {
+      "bytes": 2833,
+      "sha256": "e891445ef45620a2d8c51999a6e1d8f784e3e92f8665045d3b5d4e2490baf183"
+    },
+    "static/academy-elective-xr-tracking-gaps-v1.json": {
+      "bytes": 2761,
+      "sha256": "e0a2bcee75a197623e923595d425b8c97025099751ccf607f7ac1116e8fc809d"
+    },
+    "static/academy-elective-xr-v1.json": {
+      "bytes": 2277,
+      "sha256": "1a880dd0b4059aa4064c3670cc9752f3133cd45fb6df2a1b076740e61e1821b2"
+    },
+    "static/academy-electives.js": {
+      "bytes": 7632,
+      "sha256": "96e6a61c6fe80bd973b2e5f32031e735c1f86bbcd46444afe4532c73d751b2f4"
+    },
+    "static/academy-flight.js": {
+      "bytes": 7677,
+      "sha256": "41d1e5f2821e201a4bb161e33ec503f16ea63e70bf90093928fd72f078a1198b"
+    },
+    "static/academy-icon-180.png": {
+      "bytes": 644,
+      "sha256": "659664d71d716094d6d79d82204d6e7ed354fddb79a079ef18d22cc1a0f8d075"
+    },
+    "static/academy-icon-192.png": {
+      "bytes": 689,
+      "sha256": "0fdbd32ecf2d5c4d1f6300561010167989f409c3f36ea10c5f558b717b248e42"
+    },
+    "static/academy-icon-512.png": {
+      "bytes": 2447,
+      "sha256": "3155985dea1fd894a29a6c576a6479b3a93b94b0c7a5bf493af14cd7ef3ca7ab"
+    },
+    "static/academy-icon.svg": {
+      "bytes": 205,
+      "sha256": "58d04ec5e6bc0762d8579814c4529b47d0e87a25dc816193889d7a00da595041"
+    },
+    "static/academy-journal.js": {
+      "bytes": 5396,
+      "sha256": "7ab6654384eee5fe48040ab56de6d619865df2d67c22228f8a05be14d69d7a9e"
+    },
+    "static/academy-manifest.webmanifest": {
+      "bytes": 660,
+      "sha256": "b11d9290c757d5284f2df3a594340c529cf52a7aa3bd722372268075ce7e39c6"
+    },
+    "static/academy-offline-data.json": {
+      "bytes": 60811,
+      "sha256": "049175807fe91dd6adf0712cae342f2b2ebcba23011ae4c6fa23a9eb760bdae2"
+    },
+    "static/academy-offline.js": {
+      "bytes": 84621,
+      "sha256": "ec6988178a57e14e5da37e2331eae047498b4cafeda18b97d2b34a6df76f2757"
+    },
+    "static/academy-personal-sync.js": {
+      "bytes": 9259,
+      "sha256": "4e424f95bd64e59706357b3a54eec6e92a6163574788000cffc64139d129cb33"
+    },
+    "static/academy-pwa.css": {
+      "bytes": 131491,
+      "sha256": "261d6bcc55d4cc41ffa63269f4c62f9d3aa4e3e0ed20648e5fa714d7c5b57271"
+    },
+    "static/academy-pwa.html": {
+      "bytes": 2541,
+      "sha256": "0fa9af971b2b1ebc2f85957e3b46ba60c9294c85e70237b43fc10b945ebc02a1"
+    },
+    "static/academy-pwa.js": {
+      "bytes": 7715,
+      "sha256": "cd98e941e4fd4ad3e9846524685e32c57467cc056bb11ece3c876595b3ac11dd"
+    },
+    "static/academy-recovery.js": {
+      "bytes": 8503,
+      "sha256": "5f9b33fff1598923d335b3ce461ab43d1881a8b19f6a4074d3f26d2114954025"
+    },
+    "static/academy-sw.js": {
+      "bytes": 5860,
+      "sha256": "96e1c01ea853fc32c32cff260977676d76e1eb5fc7d40ff42d6972e16ce32b8c"
+    },
+    "static/academy-sync-transport.js": {
+      "bytes": 13855,
+      "sha256": "63b01c2d5a52c32812b820370cad2888cf7a2e5b86a60be2248983cf3b6526b1"
+    },
+    "static/academy.css": {
+      "bytes": 26694,
+      "sha256": "05cb25eb4dffce350f568b2b92ab9ba95b7d4cc5e756615bd49ccfa686da9e88"
+    },
+    "static/academy.js": {
+      "bytes": 282845,
+      "sha256": "97259b8deafaa93f079aca5c38cd4c9c33555407ff6e43e2610fd2c9809a3818"
+    }
+  }
+}

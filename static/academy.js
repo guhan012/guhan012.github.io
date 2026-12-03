@@ -37,6 +37,55 @@
     { key: 'hint',      label: 'Give a hint'         },
   ];
 
+  // Plain-language names for the engine's misconception codes, so a wrong answer says what was misunderstood.
+  const MISCONCEPTION_LABELS = {
+    classification_confusion: 'mixing up how AI, machine learning and deep learning nest inside each other',
+    confuses_ai_with_dl: 'treating deep learning as if it were the whole of AI',
+    confuses_ai_with_ml: 'treating machine learning as the broadest field, when AI is the umbrella',
+    confuses_embedding_with_tokenization: 'mixing up tokens (pieces of text) with embeddings (meaning stored as numbers)',
+    confuses_loss_with_accuracy: 'reading loss as if it were accuracy: lower loss is better',
+    confuses_supervised_unsupervised: 'mixing up learning from labelled answers with finding patterns without labels',
+    misunderstands_agent_loop: 'missing a step in the agent loop: plan, act with a tool, observe, repeat',
+    misunderstands_attention_order: 'assuming attention reads words strictly left to right',
+    misunderstands_rag_pipeline_order: 'putting retrieval and generation in the wrong order',
+    misunderstands_reinforcement_learning: 'confusing learning from rewards with learning from labelled examples',
+    misunderstands_tokenization: 'assuming a token is always one whole word',
+    misunderstands_weight_function: 'misreading what a weight does: it scales how much an input matters',
+    needs_clarification: 'a small gap in this idea',
+  };
+  // Lesson -> knowledge-map concept, mirrored from the offline engine's evidence map.
+  const CONCEPT_BY_LESSON = {
+    w1l1: 'ai_ml', w1l2: 'ai_ml', w1l3: 'neural_transformers', w1l4: 'neural_transformers',
+    w2l1: 'llm_prompting_context', w2l2: 'neural_transformers', w2l3: 'neural_transformers',
+    w3l1: 'apis_databases_rag', w4l1: 'agents_automation',
+  };
+  // Where each idea shows up in the owner's own projects. Shown as context, never as a claim about their code.
+  const PROJECT_LINKS = {
+    ai_ml: ['Pikachu', 'Pikachu mixes hand-written rules (routing, safety checks) with learned models. Knowing which is which tells you what can be trained and what must be coded.'],
+    neural_transformers: ['Pikachu', 'The local models Pikachu can run are transformers. This is how they turn your words into the next word.'],
+    llm_prompting_context: ['Pikachu', 'An assistant only “remembers” what fits in its context window, which is why Pikachu summarises and retrieves instead of keeping everything.'],
+    apis_databases_rag: ['Jarvis', 'Jarvis’s second-brain recall searches your notes before answering. That retrieve-then-generate step is RAG.'],
+    agents_automation: ['Jarvis', 'Jarvis dispatches agents that plan, call tools and check results: the same loop this lesson teaches.'],
+    cybersecurity: ['Pikachu', 'Pikachu touches mail, calendars and tokens. These habits keep an assistant with real access safe.'],
+    xr_3d: ['Meverse', 'Every Meverse scene depends on 3D space, tracking and comfort. These are the foundations under each interaction.'],
+    math_matrices: ['Trading Lab', 'Trading Lab research is statistics on noisy data. Vectors and matrices are how models and backtests see it.'],
+    research_literacy: ['Trading Lab', 'Reading results critically is how Trading Lab avoids fooling itself with lucky backtests.'],
+    python_logic: ['Trading Lab', 'Pikachu tools and Trading Lab research are Python. This is the logic underneath.'],
+    systems_networking: ['Pikachu', 'Pikachu talks to local services and the web. Requests, ports and permissions decide what it can reach.'],
+    hardware: ['Pikachu', 'Running models locally on your Mac depends on memory, chips and storage.'],
+  };
+  function conceptForLesson(id) {
+    const key = String(id || '');
+    if (CONCEPT_BY_LESSON[key]) return CONCEPT_BY_LESSON[key];
+    if (/cyber|phish|password|auth|backup|update|privacy|minimis/i.test(key)) return 'cybersecurity';
+    if (/xr|spatial|tracking|motion|reference/i.test(key)) return 'xr_3d';
+    return null;
+  }
+  function projectLine(conceptId) {
+    const link = PROJECT_LINKS[conceptId];
+    return link ? h('p', { className: 'ach-project-link' }, h('span', { className: 'ach-project-tag' }, link[0]), h('span', {}, link[1])) : null;
+  }
+
   const RESOURCE_LIBRARY = [
     { title: 'Microsoft Generative AI for Beginners', url: 'https://github.com/microsoft/generative-ai-for-beginners', type: 'Free Course (21 lessons)', tags: ['beginner', 'genai'] },
     { title: "Karpathy — Neural Networks: Zero to Hero", url: 'https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ', type: 'Video Series', tags: ['intermediate', 'neural-nets'] },
@@ -205,6 +254,17 @@
       return w && now >= w[0] && now < w[1];
     });
   }
+  // Decorative light phase for the sky glow: dawn and dusk soften the change between the day and night themes.
+  function sunPhase(now = Date.now(), loc = sunLocation()) {
+    const base = Math.floor(now / 864e5) * 864e5;
+    for (const k of [-1, 0, 1]) {
+      const w = sunWindow(base + k * 864e5, loc);
+      if (!w) continue;
+      if (now >= w[0] - 18e5 && now < w[0] + 36e5) return 'dawn';
+      if (now >= w[1] - 36e5 && now < w[1] + 18e5) return 'dusk';
+    }
+    return isDaytime(now, loc) ? 'day' : 'night';
+  }
   function resolvedTheme() {
     const pref = _state.preferences.appearance;
     if (pref === 'auto') return isDaytime() ? 'light' : 'dark';
@@ -348,8 +408,9 @@
     document.body.dataset.academyAppearance = _state.preferences.appearance;
     document.body.dataset.academyMotion = _state.preferences.motion;
     document.documentElement.style.colorScheme = document.body.dataset.academyTheme === 'dark' ? 'dark' : document.body.dataset.academyTheme === 'light' ? 'light' : 'light dark';
+    document.body.dataset.academyPhase = sunPhase();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', document.body.dataset.academyTheme === 'dark' ? '#15123a' : '#fff4d6');
+    if (meta) meta.setAttribute('content', document.body.dataset.academyTheme === 'dark' ? '#121110' : '#f7f5f0');
     const note = document.getElementById('academy-appearance-note');
     if (note) note.textContent = sunSettingNote();
     clearInterval(_themeTimer);
@@ -524,42 +585,57 @@
     const totalRead=worlds.reduce((sum,world)=>sum+(world.read_lesson_count||0),0);
     const totalTested=worlds.reduce((sum,world)=>sum+(world.mastery_skipped_count||0),0);
 
-    const hero = h('section', { className: 'ach-today-hero' },
+    // Today: one clear next step, why it was chosen, and where it matters in the owner's own projects.
+    const nowDate = new Date();
+    const hour = nowDate.getHours();
+    const greeting = hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const firstName = String(profile.display_name || '').trim().split(/\s+/)[0];
+    const minutesGoal = _state.preferences.dailyGoalMinutes || 25;
+    const lessonWorld = worlds.find(world => world.world === activeWorld?.world);
+    const focusGap = path?.focus_lesson_id && path.focus_lesson_id !== path.next_lesson_id ? path.focus_lesson_title : '';
+    const whyText = !calibrated
+      ? 'Chosen as the first step on your AI-first path. If you already know it, prove it and skip ahead.'
+      : focusGap
+        ? `Chosen because ${focusGap} needs another look; this lesson rebuilds the idea it depends on.`
+        : path?.prerequisites?.length
+          ? `Builds directly on ${path.prerequisites.map(item => item.title).join(' and ')}, which you have covered.`
+          : `The next step in ${lessonWorld?.title || 'your current world'}, on your AI-first path.`;
+    const conceptId = conceptForLesson(lessonId);
+    const lessonMinutes = path?.estimated_minutes || lesson?.estimated_minutes || null;
+    const hero = h('section', { className: 'ach-today-hero', 'aria-labelledby': 'ach-today-greeting' },
       h('div', { className: 'ach-today-copy' },
-        h('span', { className: 'ach-eyebrow' }, 'YOUR LEARNING STUDIO'),
-        h('h1', {}, calibrated ? 'A small step, beautifully learned.' : 'Start learning at your level.'),
-        h('p', {}, !calibrated ? lesson ? `Next: ${lesson.title}. Learn at your level; correct checks are saved.` : 'Start with your next concept.' : lesson
-          ? `Pick up with ${lesson.title}. Your goal is ${dailyGoal} ${dailyGoal === 1 ? 'lesson' : 'lessons'} today.`
+        h('span', { className: 'ach-eyebrow' }, nowDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })),
+        h('h1', { id: 'ach-today-greeting' }, firstName ? `${greeting}, ${firstName}.` : `${greeting}.`),
+        h('p', { className: 'ach-today-lede' }, lesson
+          ? calibrated
+            ? `Pick up with ${lesson.title}. Your ${minutesGoal}-minute session is ready.`
+            : `Your ${minutesGoal}-minute session is ready. One idea, a little practice, and a short review.`
           : calibrated
-            ? 'You’re caught up for now. Revisit a learning world or explore a concept more deeply.'
-            : 'A quick calibration can help us find the right place to begin.'),
-        path?.next_lesson_id ? h('ul', { className: 'ach-up-next', 'aria-label': 'Your recommended path' },
-          h('li', {}, h('span', {}, 'Up next'), h('strong', {}, path.next_lesson_title || 'Your next lesson')),
-          path.estimated_minutes ? h('li', {}, h('span', {}, 'About'), h('strong', {}, `${path.estimated_minutes} min`)) : null,
-          path.prerequisites?.length ? h('li', {}, h('span', {}, 'Builds on'), h('strong', {}, path.prerequisites.map(item => item.title).join(' → '))) : null,
-          path.focus_lesson_id && path.focus_lesson_id !== path.next_lesson_id ? h('li', {}, h('span', {}, 'Focus'), h('strong', {}, path.focus_lesson_title)) : null
+            ? 'You’re caught up for now. A short review or a lab keeps ideas fresh.'
+            : 'A quick calibration finds the right place to begin.'),
+        lesson ? h('article', { className: 'ach-today-focus' },
+          h('span', { className: 'ach-today-focus-label' }, calibrated ? 'Continue with' : 'Start with'),
+          h('h2', { className: 'ach-today-focus-title' }, lesson.title),
+          path?.next_lesson_id ? h('ul', { className: 'ach-up-next', 'aria-label': 'Your recommended path' },
+            h('li', {}, h('span', {}, 'Up next'), h('strong', {}, path.next_lesson_title || lesson.title)),
+            lessonMinutes ? h('li', {}, h('span', {}, 'About'), h('strong', {}, `${lessonMinutes} min`)) : null,
+            lessonWorld ? h('li', {}, h('span', {}, 'World'), h('strong', {}, lessonWorld.title)) : null
+          ) : null,
+          h('p', { className: 'ach-today-why' }, h('strong', {}, 'Why this lesson '), whyText),
+          projectLine(conceptId)
         ) : null,
-        h('button', {
-          type: 'button',
-          className: 'ach-btn ach-btn-primary ach-today-continue',
-          onClick: lesson && lessonId
-            ? async () => { await loadLesson(lessonId); showScreen('lesson'); }
-            : openWorlds,
-        }, lesson ? (calibrated ? 'Continue learning' : 'Start learning') : 'Explore learning worlds')
+        h('div', { className: 'ach-today-actions' },
+          h('button', {
+            type: 'button',
+            className: 'ach-btn ach-btn-primary ach-today-continue',
+            onClick: lesson && lessonId
+              ? async () => { await loadLesson(lessonId); showScreen('lesson'); }
+              : openWorlds,
+          }, lesson ? (calibrated ? 'Continue learning' : 'Start learning') : 'Explore learning worlds'),
+          lesson ? h('button', { type: 'button', className: 'ach-text-button ach-today-browse', onClick: openWorlds }, 'Choose something else') : null)
       ),
       h('div', { className: 'ach-today-orbit', 'aria-hidden': 'true' },
-        svg('svg', { viewBox: '0 0 320 240', className: 'ach-today-illustration', focusable: 'false' },
-          svg('circle', { className: 'scene-sun', cx: '244', cy: '62', r: '34' }),
-          svg('path', { className: 'scene-cloud', d: 'M40 70 q4-18 24-16 q8-14 26-6 q18-4 20 14 q14 2 12 14 H34 q-8-2-6-6z' }),
-          svg('path', { className: 'scene-hill back', d: 'M0 190 Q70 120 150 160 T320 140 V240 H0Z' }),
-          svg('path', { className: 'scene-hill front', d: 'M0 215 Q90 165 180 195 T320 180 V240 H0Z' }),
-          svg('path', { className: 'scene-trail', d: 'M60 232 C120 210 120 196 168 192 S250 190 270 170' }),
-          svg('circle', { className: 'scene-star', cx: '190', cy: '40', r: '3' }),
-          svg('circle', { className: 'scene-star', cx: '280', cy: '110', r: '2.4' }),
-          svg('circle', { className: 'scene-star', cx: '30', cy: '120', r: '2.6' }),
-          svg('g', { transform: 'translate(104 56) scale(1.35)' }, mascot(calibrated ? 'welcoming' : 'curious', 'scene-zap'))
-        )
-      )
+        h('div', { className: 'ach-today-halo' }, mascot(calibrated ? 'welcoming' : 'curious', 'scene-zap ach-today-zap')))
     );
     container.appendChild(hero);
     if (lessonError) {
@@ -580,10 +656,10 @@
       'aria-valuemax': String(dailyGoal), 'aria-valuenow': String(goalProgress),
     }, h('span', { style: { width: `${Math.round(goalProgress / dailyGoal * 100)}%` } }));
     const questList = h('ol', { className: 'ach-quest-list' },
-      quest(goalDone ? 'done' : 'open', `Cover ${dailyGoal} ${dailyGoal === 1 ? 'lesson' : 'lessons'}`,
-        goalProgress === null ? 'Daily lesson counts are not provided by this host.' : goalDone ? 'Goal complete — lovely work.' : `${goalProgress} of ${dailyGoal} so far. Any progress is welcome.`, null, goalBar),
+      quest(goalDone ? 'done' : 'open', `Learn ${dailyGoal === 1 ? 'one new idea' : `${dailyGoal} new ideas`}`,
+        goalProgress === null ? 'Daily lesson counts are not provided by this host.' : goalDone ? 'Done. Lovely work.' : `About ${lessonMinutes || 10} minutes · ${goalProgress} of ${dailyGoal} so far.`, null, goalBar),
       dueNow.length
-        ? quest('open', `Review ${dueNow.length} ${dueNow.length === 1 ? 'concept' : 'concepts'}`, 'Short retrieval practice strengthens memory.',
+        ? quest('open', `Review ${dueNow.length} ${dueNow.length === 1 ? 'concept' : 'concepts'}`, 'About 5 minutes · recalling an idea is what makes it stick.',
           h('button', { type: 'button', className: 'ach-btn ach-btn-secondary', onClick: () => startDiagnostic('review') }, firstWeekQuests ? 'Start review' : 'Optional review'))
         : quest('done', 'Reviews', 'Nothing is due right now.'),
       unassessed && firstWeekQuests
@@ -594,11 +670,11 @@
     const allDone = goalDone && !dueNow.length && !(unassessed && firstWeekQuests);
     const goalCard = h('section', { className: 'ach-today-goal ach-quests', 'aria-label': 'Daily quests' },
       h('div', { className: 'ach-today-section-heading' },
-        h('div', {}, h('span', { className: 'ach-eyebrow' }, 'TODAY'), h('h2', {}, 'Daily quests')),
-        h('span', { className: 'ach-goal-caption' }, `${profile.streak_days || 0}-day rhythm`)),
+        h('div', {}, h('span', { className: 'ach-eyebrow' }, 'TODAY'), h('h2', {}, 'Today’s plan')),
+        h('span', { className: 'ach-goal-caption' }, `${minutesGoal} min · ${profile.streak_days || 0}-day rhythm`)),
       questList,
       allDone ? h('div', { className: 'ach-quest-done', role: 'status' }, mascot('celebrating', 'ach-quest-zap'), h('strong', {}, 'All of today’s quests are done!'), h('small', {}, 'Come back tomorrow, or explore a lab just for fun.')) : null,
-      h('p', { className: 'ach-quest-note' }, 'A comfortable first-week rhythm is 25 to 30 minutes: one AI lesson, a short lab, and a quick review. Rest days are fine: your progress and mastery never reset when you miss a day.'));
+      h('p', { className: 'ach-quest-note' }, 'Rest days are fine: progress and mastery never reset when you miss a day.'));
     if (_state.todayLessonsRead) goalCard.appendChild(h('p', { className: 'ach-quest-note' }, `${_state.todayLessonsRead} read today — reading counts toward your learning goal, not XP or mastery.`));
     container.appendChild(goalCard);
 
@@ -2259,27 +2335,29 @@ const BOSS_ROUNDS = [
         )
       )
     );
+    const lessonProject = projectLine(conceptForLesson(data.lesson_id));
+    if (lessonProject && !_state.lesson.completed) container.appendChild(lessonProject);
 
     const watch = !_state.lesson.completed ? watchFirstSection(data.lesson_id) : null;
     if (watch) container.appendChild(watch);
     const optional = data.assessment_policy?.checks_required === false;
-    if (!optional && data.mastery_check_available && !data.mastery_skipped && !_state.lesson.completed) {
-      container.appendChild(h('section', { className: 'ach-mastery-check ach-path-choice' },
-        h('h2', {}, 'Already know this?'),
-        h('p', {}, 'Try three different practical questions to move ahead. Passing records evidence without awarding lesson completion or XP.'),
-        h('button', { type: 'button', className: 'ach-btn ach-btn-secondary',
-          onClick: () => renderMasteryCheck(data.lesson_id) }, 'Test my understanding')
-      ));
-    }
+    const canTestOut = !optional && data.mastery_check_available && !data.mastery_skipped && !_state.lesson.completed;
     if (data.mastery_skipped && !_state.lesson.completed) {
       container.appendChild(h('p', { className: 'ach-mastery-check' }, 'Independent check passed earlier. You can still practise and complete this lesson.'));
     }
 
-    // The learner can demonstrate existing knowledge before reading the explanation.
+    // One calm choice: read first, answer the lesson's checks now, or test out with fresh questions.
     if (!optional && exercises.length && completedCount < exercises.length && !_state.lesson.completed) {
-      container.appendChild(h('section', {className:'ach-mastery-check ach-path-choice'},
-        h('h2',{},'Learn at your level'),
-        h('p',{},'Know this concept already? Take the next unanswered check. Correct answers are saved, so you won’t need to repeat them. If you are unsure, read the lesson first.'),
+      container.appendChild(h('section',{className:'ach-mastery-check ach-path-choice ach-start-choice'},
+        h('h2',{},'How would you like to start?'),
+        h('p',{},'Read first, or show what you already know. Correct answers are saved either way, so nothing is repeated.'),
+        h('div',{className:'ach-start-actions'},
+        h('button',{type:'button',className:'ach-btn ach-btn-primary',onClick:async()=>{
+          const result=await api('POST','/lesson/confidence',{lesson_id:data.lesson_id,choice:'learn'});
+          if(result.saved) {data.confidence='learn';_state.lesson.quickCheck=false;}
+          renderLesson();
+          container.querySelector('.ach-lesson-content')?.scrollIntoView({block:'start'});
+        }},'Teach me first'),
         h('button',{type:'button',className:'ach-btn ach-btn-secondary',onClick:async()=>{
           const result = await api('POST','/lesson/confidence',{lesson_id:data.lesson_id,choice:'know'});
           if(result.saved) {data.confidence='know';_state.lesson.quickCheck=true;}
@@ -2288,17 +2366,39 @@ const BOSS_ROUNDS = [
           check?.scrollIntoView({block:'start',behavior:'auto'});
           check?.querySelector('button, select, input, textarea')?.focus({preventScroll:true});
         }},'I know this — check me'),
-        h('button',{type:'button',className:'ach-btn ach-btn-secondary',onClick:async()=>{
-          const result=await api('POST','/lesson/confidence',{lesson_id:data.lesson_id,choice:'learn'});
-          if(result.saved) {data.confidence='learn';_state.lesson.quickCheck=false;}
-          renderLesson();
-          container.querySelector('.ach-lesson-content')?.scrollIntoView({block:'start'});
-        }},'Teach me first'),
-        data.confidence ? h('p',{},data.confidence==='know'?'Your previous confidence choice is saved.':'Your preference for an explanation is saved.') : null));
+        canTestOut ? h('button', { type: 'button', className: 'ach-btn ach-btn-secondary',
+          onClick: () => renderMasteryCheck(data.lesson_id) }, 'Test my understanding') : null),
+        canTestOut ? h('small',{className:'ach-start-note'},'“Test my understanding” asks three fresh practical questions. Passing records evidence and lets you move ahead, without lesson XP.') : null,
+        data.confidence ? h('p',{className:'ach-start-note'},data.confidence==='know'?'Your previous confidence choice is saved.':'Your preference for an explanation is saved.') : null));
+    } else if (canTestOut) {
+      container.appendChild(h('section', { className: 'ach-mastery-check ach-path-choice' },
+        h('h2', {}, 'Already know this?'),
+        h('p', {}, 'Try three different practical questions to move ahead. Passing records evidence without awarding lesson completion or XP.'),
+        h('button', { type: 'button', className: 'ach-btn ach-btn-secondary',
+          onClick: () => renderMasteryCheck(data.lesson_id) }, 'Test my understanding')
+      ));
     }
     // Content
     if (content) {
       const contentCard = h('div', { className: 'ach-lesson-content' });
+      // Pretesting: a quick guess before reading primes attention, even when the guess is wrong. No score, no reveal.
+      const firstMc = exercises.find(item => item.type === 'mc' && !_state.lesson.attempts[item.id]);
+      if (firstMc && !_state.lesson.quickCheck && !_state.lesson.completed && !optional) {
+        const guessed = _state.lesson.prediction?.exId === firstMc.id ? _state.lesson.prediction.key : '';
+        const note = h('p', { className: 'ach-predict-out', role: 'status', 'aria-live': 'polite' },
+          guessed ? 'Guess noted. Read on, then test it in the practice below.' : 'No score and no penalty. You’ll test your guess after reading.');
+        const opts = Object.entries(firstMc.options || {}).map(([key, text]) => h('button', {
+          type: 'button', className: 'ach-btn ach-btn-secondary ach-predict-opt', 'aria-pressed': String(guessed === key),
+          onClick: () => {
+            _state.lesson.prediction = { exId: firstMc.id, key };
+            opts.forEach(b => b.setAttribute('aria-pressed', String(b === opts.find(x => x.dataset.key === key))));
+            note.textContent = 'Guess noted. Read on, then test it in the practice below.';
+          }, 'data-key': key }, text));
+        contentCard.appendChild(h('section', { className: 'ach-predict ach-pretest', 'aria-label': 'Predict before you read' },
+          h('span', { className: 'ach-coach-kicker' }, 'Before you read · make a guess'),
+          h('strong', {}, firstMc.question),
+          h('div', { className: 'ach-predict-row' }, ...opts), note));
+      }
       if (content.intro) {
         contentCard.appendChild(h('p', { className: 'ach-lesson-intro' }, content.intro));
       }
@@ -2929,7 +3029,7 @@ const BOSS_ROUNDS = [
   // ---- Teaching Modes ----
   function renderTeachingModes(ex) {
     const wrap = h('div', { className: 'ach-teaching-modes' },
-      h('span', { style: { fontSize: '12px', color: '#4a5568', alignSelf: 'center' } }, 'Help:'),
+      h('span', { className: 'ach-modes-label' }, 'Stuck?'),
       ...TEACHING_MODES.map(m =>
         h('button', {
           className: 'ach-mode-btn',
@@ -2948,7 +3048,8 @@ const BOSS_ROUNDS = [
       exercise_id: ex.id,
       mode,
     });
-    const fbContainer = el(`fb-${ex.id}`);
+    // Inside the answer coach the explanation appears in its own slot, so diagnosis and actions stay visible.
+    const fbContainer = el(`fb-mode-${ex.id}`) || el(`fb-${ex.id}`);
     if (fbContainer) {
       fbContainer.innerHTML = '';
       if (r.error) {
@@ -2956,17 +3057,148 @@ const BOSS_ROUNDS = [
           r.message || 'Could not load that explanation. Please try again.'));
         return;
       }
+      const picture = mode === 'visual' ? teachingPicture(ex, data.lesson_id, r.content || '') : null;
       fbContainer.appendChild(
-        h('div', { className: 'ach-misconception' },
+        h('div', { className: 'ach-misconception ach-mode-answer', 'data-mode': mode },
           h('strong', {}, `${modeLabel(mode)}: `),
-          r.content || 'No alternative explanation found.'
+          r.content || 'No alternative explanation found.',
+          // A real picture of the idea, not only a description of one.
+          picture ? h('div', { className: 'ach-mode-visual', 'data-picture': picture.key }, picture.node) : null
         )
       );
     }
   }
 
+  // ---- Pictures for "Show me visually" ----
+  // Chosen by the misconception behind the last miss, then by the lesson's concept and wording.
+  const PICTURE_BY_MISCONCEPTION = {
+    classification_confusion: 'rings', confuses_ai_with_dl: 'rings', confuses_ai_with_ml: 'rings',
+    misunderstands_tokenization: 'tokens', confuses_embedding_with_tokenization: 'tokens',
+    misunderstands_attention_order: 'attention',
+    misunderstands_rag_pipeline_order: 'rag',
+    misunderstands_agent_loop: 'loop',
+  };
+  function teachingPicture(ex, lessonId, text) {
+    const concept = conceptForLesson(lessonId);
+    let key = PICTURE_BY_MISCONCEPTION[_state.lesson.missed?.[ex.id]] || '';
+    if (!key) {
+      const words = `${text} ${ex.question || ex.prompt || ''}`.toLowerCase();
+      if (concept === 'ai_ml') key = 'rings';
+      else if (concept === 'apis_databases_rag') key = 'rag';
+      else if (concept === 'agents_automation') key = 'loop';
+      else if (/\btoken/.test(words)) key = 'tokens';
+      else if (/\battention|attend/.test(words)) key = 'attention';
+    }
+    const build = {
+      rings: () => nestedRings(['AI', 'Machine learning', 'Deep learning']),
+      tokens: tokenPicture, attention: attentionPicture, rag: ragPicture, loop: agentLoopPicture,
+    }[key];
+    return build ? { key, node: build() } : null;
+  }
+  function pictureCaption(text) { return h('p', { className: 'ach-pic-caption' }, text); }
+  function tokenPicture() {
+    const pieces = [['Un', 1], ['believ', 2], ['ably', 3], [',', 4], [' the', 5], [' cat', 6], [' purred', 7]];
+    const ids = [403, 31929, 2061, 11, 279, 8415, 99207];
+    return h('figure', { className: 'ach-pic ach-pic-tokens', role: 'img', 'aria-label': 'The text “Unbelievably, the cat purred” split into seven tokens: Un, believ, ably, comma, the, cat, purred. One long word became three tokens.' },
+      h('div', { className: 'ach-pic-source', 'aria-hidden': 'true' }, 'Unbelievably, the cat purred'),
+      h('ol', { className: 'ach-token-row', 'aria-hidden': 'true' }, ...pieces.map(([t, n], i) =>
+        h('li', { className: `ach-token${n <= 3 ? ' is-split' : ''}` },
+          h('span', { className: 'ach-token-text' }, t.replace(/^ /, '␣')),
+          h('span', { className: 'ach-token-id' }, String(ids[i]))))),
+      pictureCaption('One long word became three tokens (highlighted). Short common words are often one token each, and ␣ marks the space a token carries. The model only ever sees the numbers (these IDs are illustrative).'));
+  }
+  function attentionPicture() {
+    const words = ['The', 'cat', 'sat', 'because', 'it', 'was', 'tired'];
+    const focus = 4, weights = [0.04, 0.62, 0.08, 0.05, 0, 0.07, 0.14];
+    const W = 360, x = i => 26 + i * ((W - 52) / (words.length - 1)), base = 128;
+    const arcs = words.map((w, i) => {
+      if (i === focus) return null;
+      const x1 = x(focus), x2 = x(i), mid = (x1 + x2) / 2, lift = 26 + Math.abs(x1 - x2) * 0.32;
+      return svg('path', { className: 'ach-attn-arc', d: `M${x1} ${base - 18} Q${mid} ${base - 18 - lift * 1.6} ${x2} ${base - 18}`,
+        'stroke-width': String(1 + weights[i] * 9), opacity: String(0.35 + weights[i]) });
+    });
+    return h('figure', { className: 'ach-pic ach-pic-attention' },
+      svg('svg', { viewBox: `0 0 ${W} 160`, className: 'ach-pic-svg', role: 'img', 'aria-label': 'In “The cat sat because it was tired”, the word “it” looks at every other word at the same moment. The thickest link goes to “cat”, so the model reads “it” as the cat.' },
+        ...arcs,
+        ...words.map((w, i) => svg('text', { className: `ach-attn-word${i === focus ? ' is-focus' : ''}${i === 1 ? ' is-strong' : ''}`, x: String(x(i)), y: String(base), 'text-anchor': 'middle' }, w)),
+        ...words.map((w, i) => i === focus ? null : svg('text', { className: 'ach-attn-weight', x: String(x(i)), y: String(base + 20), 'text-anchor': 'middle' }, `${Math.round(weights[i] * 100)}%`))),
+      pictureCaption('“it” weighs every other word at the same moment, not left to right. The thickest line goes to “cat”, which is how the model knows what “it” means.'));
+  }
+  function stepPicture(className, label, steps, caption) {
+    return h('figure', { className: `ach-pic ${className}`, role: 'img', 'aria-label': label },
+      h('ol', { className: 'ach-pic-steps', 'aria-hidden': 'true' }, ...steps.map(([name, what], i) =>
+        h('li', { className: 'ach-pic-step' },
+          h('span', { className: 'ach-pic-step-n' }, String(i + 1)),
+          h('strong', {}, name), h('span', {}, what)))),
+      pictureCaption(caption));
+  }
+  function ragPicture() {
+    return stepPicture('ach-pic-rag', 'Retrieval-augmented generation in order: 1 retrieve relevant notes, 2 augment the prompt with them, 3 generate the answer.',
+      [['Retrieve', 'Search your notes for the passages that match the question.'],
+       ['Augment', 'Paste those passages into the prompt next to the question.'],
+       ['Generate', 'The model writes its answer from the question plus the evidence.']],
+      'Order matters: the model can only use evidence that was fetched before it starts writing.');
+  }
+  function agentLoopPicture() {
+    const steps = [['Plan', 'Decide the next step'], ['Act', 'Call one tool'], ['Observe', 'Read what came back']];
+    const cx = 130, cy = 122, R = 88;
+    const at = deg => [cx + R * Math.cos(deg * Math.PI / 180), cy + R * Math.sin(deg * Math.PI / 180)];
+    const angles = [-90, 30, 150];
+    const arrows = angles.map((a, i) => {
+      const [x1, y1] = at(a + 24), [x2, y2] = at(angles[(i + 1) % 3] - 24);
+      return svg('path', { className: 'ach-loop-arrow', d: `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`, 'marker-end': 'url(#ach-loop-head)' });
+    });
+    return h('figure', { className: 'ach-pic ach-pic-loop' },
+      svg('svg', { viewBox: '0 0 260 216', className: 'ach-pic-svg ach-loop-svg', role: 'img', 'aria-label': 'The agent loop: plan, act with a tool, observe the result, then repeat until the goal is met.' },
+        svg('defs', {}, svg('marker', { id: 'ach-loop-head', viewBox: '0 0 10 10', refX: '6', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' },
+          svg('path', { className: 'ach-loop-head', d: 'M0 0 L10 5 L0 10 z' }))),
+        ...arrows,
+        ...angles.map((a, i) => { const [x, y] = at(a); return svg('g', {},
+          svg('circle', { className: 'ach-loop-node', cx: x.toFixed(1), cy: y.toFixed(1), r: '31' }),
+          svg('text', { className: 'ach-loop-label', x: x.toFixed(1), y: (y + 5).toFixed(1), 'text-anchor': 'middle' }, steps[i][0])); }),
+        svg('text', { className: 'ach-loop-centre', x: String(cx), y: String(cy - 6), 'text-anchor': 'middle' }, 'Goal met?'),
+        svg('text', { className: 'ach-loop-sub', x: String(cx), y: String(cy + 11), 'text-anchor': 'middle' }, 'yes → stop'),
+        svg('text', { className: 'ach-loop-sub', x: String(cx), y: String(cy + 25), 'text-anchor': 'middle' }, 'no → go round')),
+      h('ul', { className: 'ach-loop-key' }, ...steps.map(([n, w]) => h('li', {}, h('strong', {}, n), ` ${w.toLowerCase()}`))),
+      pictureCaption('An agent does not answer in one go. It repeats the loop, and each observation changes the next plan.'));
+  }
+
   function modeLabel(mode) {
     return { simpler: 'Simpler', visual: 'Visual', example: 'Example', hint: 'Hint' }[mode] || mode;
+  }
+
+  // After a miss: say what was misunderstood, offer the idea another way, then retry or move on with a review.
+  function renderAnswerCoach(ex, answer, r) {
+    const data = _state.lesson.data || {};
+    const conceptId = conceptForLesson(data.lesson_id);
+    const label = MISCONCEPTION_LABELS[r.misconception] || '';
+    if (r.misconception) (_state.lesson.missed ||= {})[ex.id] = r.misconception;
+    const chosen = ex.type === 'mc' && Object.hasOwn(ex.options || {}, answer) ? ex.options[answer] : '';
+    const modes = qs(`#ex-${ex.id} .ach-teaching-modes`);
+    const exercises = data.exercises || [];
+    const here = exercises.findIndex(item => item.id === ex.id);
+    const later = exercises.findIndex((item, i) => i > here && !_state.lesson.attempts[item.id]);
+    const coach = h('section', { className: 'ach-coach', 'aria-label': 'What to look at again' },
+      chosen || label ? h('div', { className: 'ach-coach-diagnosis' },
+        h('span', { className: 'ach-coach-kicker' }, 'What tripped you up'),
+        chosen ? h('p', { className: 'ach-coach-choice' }, h('strong', {}, 'You chose: '), chosen) : null,
+        label ? h('p', { className: 'ach-misconception-label' }, `It looks like ${label}.`) : null) : null,
+      r.adaptive_explanation ? h('div', { className: 'ach-coach-reteach' },
+        h('span', { className: 'ach-coach-kicker' }, 'Here’s the idea again'), h('p', {}, r.adaptive_explanation)) : null,
+      modes ? h('div', { className: 'ach-coach-modes' }, h('span', { className: 'ach-coach-kicker' }, 'See it another way'), modes) : null,
+      h('div', { id: `fb-mode-${ex.id}`, className: 'ach-coach-mode-out', role: 'status', 'aria-live': 'polite' }),
+      h('div', { className: 'ach-coach-actions' },
+        h('button', { type: 'button', className: 'ach-btn ach-btn-primary ach-coach-retry', onClick: () => {
+          const first = qs(`#ex-${ex.id} button:not(:disabled), #ex-${ex.id} input:not(:disabled), #ex-${ex.id} select:not(:disabled), #ex-${ex.id} textarea:not(:disabled)`);
+          first?.scrollIntoView?.({ block: 'center' }); first?.focus?.({ preventScroll: true });
+        } }, 'Try again'),
+        later >= 0 || conceptId ? h('button', { type: 'button', className: 'ach-btn ach-btn-secondary ach-coach-later', onClick: async () => {
+          if (conceptId) await api('POST', '/review/later', { concept_id: conceptId, days: 1 }).catch(() => null);
+          if (later >= 0) { _state.lesson.exerciseIndex = later; renderLesson(); qs('.ach-exercise')?.scrollIntoView?.({ block: 'start' }); }
+          else { showScreen('today'); await renderTodayScreen(); }
+        } }, later >= 0 ? (conceptId ? 'Continue · review this tomorrow' : 'Skip to the next check') : 'Finish later · review tomorrow') : null),
+      conceptId ? h('p', { className: 'ach-coach-note' }, 'Missed checks come back in tomorrow’s review automatically, so nothing is lost by moving on.') : null);
+    return coach;
   }
 
   // ---- Submit Answer ----
@@ -2988,7 +3220,7 @@ const BOSS_ROUNDS = [
       message: r.correct
         ? 'You found it. Nice reasoning—keep that idea close.'
         : 'Not quite, and that is useful. The explanation below will connect the pieces.',
-      expanded: !r.correct,
+      expanded: false,
     };
     renderCompanion();
 
@@ -3002,31 +3234,26 @@ const BOSS_ROUNDS = [
       });
     }
 
-    // Show feedback
+    // Show feedback (return the teaching-mode row to its card before clearing an earlier coach)
     const fbContainer = el(`fb-${ex.id}`);
     if (fbContainer) {
+      const movedModes = qs('.ach-teaching-modes', fbContainer);
+      if (movedModes) fbContainer.before(movedModes);
       fbContainer.innerHTML = '';
       const cls = r.correct ? 'correct' : (r.partial ? 'partial' : 'wrong');
-      const icon = r.correct ? '✅' : (r.partial ? '⚠️' : '❌');
       fbContainer.appendChild(
         h('div', { className: `ach-feedback ${cls}` },
-          `${icon} ${r.explanation || (r.correct ? 'Correct!' : 'Not quite — try again or use a teaching mode.')}`)
+          h('strong', { className: 'ach-feedback-title' }, r.correct ? 'Correct.' : r.partial ? 'Partly there.' : 'Not yet, and that’s useful.'),
+          ' ',
+          r.explanation || (r.correct ? 'Nicely reasoned.' : 'Try again, or ask for the idea another way.'))
       );
-      if (!r.correct && ex.type === 'mc' && Object.hasOwn(ex.options || {}, answer)) {
-        fbContainer.appendChild(h('p', { className: 'ach-misconception' },
-          h('strong', {}, 'Your choice: '), ex.options[answer],
-          ' — not correct yet. Read the explanation and try another choice.'));
-        fbContainer.appendChild(h('button', { type:'button', className:'ach-btn ach-btn-secondary',
-          onClick: () => { const first=el(`opt-${ex.id}-${answer}`); first?.focus?.(); first?.scrollIntoView?.({block:'nearest'}); }
-        }, 'Retry this check'));
-      }
-      if (r.misconception && r.adaptive_explanation) {
-        fbContainer.appendChild(
-          h('div', { className: 'ach-misconception' },
-            h('strong', {}, '💡 '),
-            r.adaptive_explanation
-          )
-        );
+      if (!r.correct) fbContainer.appendChild(renderAnswerCoach(ex, answer, r));
+      // Close the loop on the pre-reading guess: noticing what changed is itself learning.
+      const guess = _state.lesson.prediction?.exId === ex.id ? _state.lesson.prediction.key : '';
+      if (r.correct && guess && ex.options?.[guess]) {
+        fbContainer.appendChild(h('p', { className: 'ach-prediction-recap' }, guess === answer
+          ? 'Your guess before reading was right too, and now you know why.'
+          : `Before reading you guessed “${ex.options[guess]}”. Notice what changed your mind: that shift is the learning.`));
       }
     }
 
@@ -3128,6 +3355,24 @@ const BOSS_ROUNDS = [
       )
     );
 
+    // Knowledge gaps first: what to strengthen, the misunderstanding behind it, and when it comes back.
+    const gaps = Object.entries(_state.knowledgeGraph?.concepts || {})
+      .filter(([, c]) => c.status === 'needs_refresher' || c.misconception)
+      .sort((a, b) => Date.parse(a[1].review_due_at || 0) - Date.parse(b[1].review_due_at || 0));
+    container.appendChild(h('section', { className: 'ach-gaps', 'aria-label': 'What to strengthen' },
+      h('div', { className: 'ach-today-section-heading' }, h('div', {}, h('h2', {}, 'What to strengthen')),
+        gaps.length ? h('span', { className: 'ach-goal-caption' }, `${gaps.length} ${gaps.length === 1 ? 'idea' : 'ideas'}`) : null),
+      gaps.length
+        ? h('ul', { className: 'ach-gap-list' }, ...gaps.slice(0, 6).map(([id, c]) => {
+          const due = c.review_due_at ? new Date(c.review_due_at) : null;
+          const when = !due ? 'Not scheduled yet' : due <= new Date() ? 'Ready to review now' : `Comes back ${due.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
+          return h('li', { className: 'ach-gap' },
+            h('div', {}, h('strong', {}, c.title || id.replace(/_/g, ' ')),
+              h('small', {}, MISCONCEPTION_LABELS[c.misconception] ? `Last miss: ${MISCONCEPTION_LABELS[c.misconception]}.` : 'A recent check needs another look.'),
+              h('small', { className: 'ach-gap-when' }, when)),
+            due && due <= new Date() ? h('button', { type: 'button', className: 'ach-btn ach-btn-secondary', onClick: () => startDiagnostic('review') }, 'Review now') : null);
+        }))
+        : h('p', { className: 'ach-quest-note' }, 'No gaps recorded yet. When a check is missed, the idea and the misunderstanding behind it appear here, with the day it comes back for review.')));
     container.appendChild(renderTracksSection());
     container.appendChild(renderWardrobe());
     if (_state.knowledgeGraph?.concepts) {
@@ -3239,6 +3484,47 @@ const BOSS_ROUNDS = [
     w3l1: ['rag', 'apis'], w4l1: ['agents'], w5l1: ['genai', 'neural-nets'],
   };
 
+  // Library groups follow when a resource helps: before a lesson, alongside the course, after practice, or as the original source.
+  const RESOURCE_GROUPS = [
+    ['watch', 'Primers to watch', 'Short videos to watch before a lesson, so its words already have pictures.'],
+    ['course', 'Courses and references', 'Longer free courses and references to work through alongside the path.'],
+    ['after', 'Practise after a lesson', 'Hands-on material and checklists once a lesson’s checks are passed.'],
+    ['paper', 'Original sources', 'The papers and frameworks behind the ideas. Best read after the lesson that introduces them.'],
+  ];
+  const RESOURCE_LEVELS = { beginner: 'Beginner', foundations: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', optional: 'Optional' };
+  const RESOURCE_TAG_WHY = [
+    ['quantization', 'Explains why local models need memory headroom, and how they are made smaller.'],
+    ['unified memory', 'Shows how Apple chips share memory between CPU and GPU, which decides what runs locally.'],
+    ['transformers', 'Goes inside the transformer that the core lessons introduce.'],
+    ['rag', 'Shows retrieve-then-generate in working systems, the same pattern as Jarvis recall.'],
+    ['agents', 'Shows how agents plan, call tools and check results.'],
+    ['fine-tuning', 'Shows how to adapt a trained model to your own data.'],
+    ['neural-nets', 'Shows how a network learns, one weight at a time.'],
+    ['llms', 'Explains how large language models read and write text.'],
+    ['matrices', 'Gives pictures for the vectors and matrices behind every model.'],
+    ['mathematics', 'The maths underneath, for when you want full derivations.'],
+    ['production', 'Turns a working model into something that runs reliably.'],
+    ['python', 'The Python you need to read and run AI code.'],
+    ['apis', 'How programs talk to each other, which every AI tool relies on.'],
+    ['networking', 'Explains what requests and status codes mean when a tool fails.'],
+    ['personal-safety', 'Everyday habits for spotting and reporting scams.'],
+    ['secure-ai', 'Risks specific to AI systems with real access, and how to reduce them.'],
+    ['cybersecurity', 'Habits that keep systems and accounts safe.'],
+    ['practice', 'Safe, authorised practice rooms for trying the ideas hands-on.'],
+    ['xr', 'Building blocks for 3D and spatial scenes.'],
+    ['genai', 'A broad, gentle map of generative AI to come back to.'],
+    ['computer-science', 'Core computer science as a long-term study plan.'],
+  ];
+  function resourceGroup(r) {
+    return r.stage === 'watch' ? 'watch' : r.stage === 'paper' ? 'paper' : r.stage === 'after' ? 'after' : 'course';
+  }
+  function resourceWhy(r) {
+    const tagged = (r.stage === 'paper' && r.tags.includes('research')) ? 'The original research behind a core lesson.' : '';
+    const why = tagged || RESOURCE_TAG_WHY.find(([t, w]) => w && r.tags.includes(t))?.[1] || 'A reference to dip into when a lesson points here.';
+    const lessons = (r.lessons || []).map(id => id.replace(/^w(\d+)l(\d+)$/, 'World $1 · Lesson $2'));
+    return lessons.length ? `${why} Pairs with ${lessons.join(' and ')}.` : why;
+  }
+
   function renderLibraryScreen() {
     const container = qs('.ach-library-body');
     if (!container) return;
@@ -3248,15 +3534,32 @@ const BOSS_ROUNDS = [
     const status = h('p', { role: 'status', className: 'ach-library-status' });
     const results = h('div', { className: 'ach-resource-results' });
     const travel = Boolean(travelPaused() && globalThis.ACADEMY_OFFLINE_MODE);
-    const card = r => h('article', { className: 'ach-resource-card' },
-      h('div', { className: 'ach-resource-type' }, r.type),
-      h('div', {},
-        h('div', { className: 'ach-resource-title' }, r.title),
-        h('p', { className: 'ach-resource-url' }, r.tags.join(' · ')),
-        r.verified_on ? h('small',{className:'ach-resource-url'},'Source reviewed '+r.verified_on) : null,
-        travel ? h('p', { className: 'ach-resource-url' }, 'External link paused in travel mode') :
-          h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer', className: 'ach-resource-link' }, 'Open external resource ↗')
-      ));
+    const card = r => {
+      const level = r.tags.find(t => RESOURCE_LEVELS[t]);
+      return h('article', { className: 'ach-resource-card', 'data-stage': resourceGroup(r) },
+        h('div', { className: 'ach-resource-meta' },
+          h('span', { className: 'ach-resource-type' }, r.type),
+          level ? h('span', { className: 'ach-resource-level' }, RESOURCE_LEVELS[level]) : null),
+        h('div', {},
+          h('div', { className: 'ach-resource-title' }, r.title),
+          h('p', { className: 'ach-resource-why' }, h('span', { className: 'ach-resource-why-k' }, 'Why this: '), resourceWhy(r)),
+          h('p', { className: 'ach-resource-url ach-resource-tags' }, r.tags.filter(t => !RESOURCE_LEVELS[t]).join(' · ')),
+          r.verified_on ? h('small',{className:'ach-resource-url'},'Source reviewed '+r.verified_on) : null,
+          travel ? h('p', { className: 'ach-resource-url' }, 'External link paused in travel mode') :
+            h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer', className: 'ach-resource-link' }, 'Open external resource ↗')
+        ));
+    };
+    // With no search, show the library in learning order: primers, courses, practice, then original sources.
+    const grouped = list => RESOURCE_GROUPS.map(([key, title, blurb]) => {
+      const items = list.filter(r => resourceGroup(r) === key);
+      if (!items.length) return null;
+      const id = `ach-res-group-${key}`;
+      return h('section', { className: 'ach-resource-group', 'data-group': key, 'aria-labelledby': id },
+        h('header', { className: 'ach-resource-group-head' },
+          h('h3', { id }, title, h('span', { className: 'ach-resource-group-count' }, String(items.length))),
+          h('p', {}, blurb)),
+        h('div', { className: 'ach-resource-results' }, ...items.map(card)));
+    });
     const tags = RESOURCE_TOPICS[_state.learningPath?.next_lesson_id] || [];
     const matched = RESOURCE_LIBRARY.filter(r => r.tags.some(tag => tags.includes(tag)));
     const recommended = matched.slice(0, 2);
@@ -3271,7 +3574,8 @@ const BOSS_ROUNDS = [
       const term = search.value.trim().toLowerCase();
       const matches = RESOURCE_LIBRARY.filter(r =>
         [r.title, r.type, ...r.tags].join(' ').toLowerCase().includes(term));
-      results.replaceChildren(...matches.map(card));
+      results.classList.toggle('is-grouped', !term);
+      results.replaceChildren(...(term ? matches.map(card) : grouped(matches)));
       status.textContent = `${matches.length} of ${RESOURCE_LIBRARY.length} resources`;
       if (!matches.length) results.append(h('p', {}, 'No resource matches this search.'));
     }
@@ -3590,6 +3894,11 @@ const BOSS_ROUNDS = [
     return group;
   }
 
+  function syncReceiptText(status) {
+    return status.lastSyncedAt && status.lastSyncedLearnerId === _state.profile?.learner_id
+      ? `Last verified sync on this device: ${new Date(status.lastSyncedAt).toLocaleString()}.${status.unlocked ? '' : ' Unlock to check for newer changes.'}`
+      : 'No successful sync time has been recorded for this journey on this device yet.';
+  }
   function renderPersonalSync() {
     const sync = PikachuAcademyPersonalSync;
     const status = sync.status();
@@ -3597,7 +3906,8 @@ const BOSS_ROUNDS = [
       h('span', {className: 'ach-eyebrow'}, 'PRIVATE CROSS-DEVICE SYNC'),
       h('h2', {}, 'One journey on Mac and iPhone'),
       h('p', {}, 'Progress is encrypted before it reaches your dedicated private GitHub repository. Your downloaded lessons work without your Mac. Sync resumes while the app is open and unlocked.'),
-      h('p', {id: 'academy-sync-message', role: 'status'}, status.message));
+      h('p', {id: 'academy-sync-message', role: 'status', 'data-sync-state': status.state}, status.message),
+      h('p', {id: 'academy-sync-last-success'}, syncReceiptText(status)));
     const fields = h('details', {}, h('summary', {}, status.remembered ? 'Change private connection' : 'Set up private sync'));
     if (!status.remembered) fields.open = true;
     const owner = h('input', {type: 'text', required: '', placeholder: 'GitHub account', autocomplete: 'off', className: 'ach-settings-select', 'aria-label': 'GitHub account'});
@@ -3931,7 +4241,10 @@ const BOSS_ROUNDS = [
 
   document.addEventListener('academy-sync-status', () => {
     const message = el('academy-sync-message');
-    if (message) message.textContent = PikachuAcademyPersonalSync.status().message;
+    const status = PikachuAcademyPersonalSync.status();
+    if (message) { message.textContent = status.message; message.dataset.syncState = status.state; }
+    const receipt = el('academy-sync-last-success');
+    if (receipt) receipt.textContent = syncReceiptText(status);
     const join = el('academy-sync-join');
     if (join) join.hidden = !PikachuAcademyPersonalSync.status().needsJoin;
   });

@@ -1436,3 +1436,451 @@ body.academy-pwa .ach-settings-group textarea { box-sizing: border-box; max-widt
     accent-color: var(--violet);
   }
 }
+
+/* =====================================================================
+   CALM GOLD — refined identity (Claude creative refinement, 2026-12-03)
+   Restrained neutrals, one Pikachu-gold accent, hairline structure, system
+   typography, sunrise/sunset light phases. Visual layer only: element ids,
+   learning logic, safe-area geometry and offline behaviour are unchanged.
+   ===================================================================== */
+body.academy-pwa {
+  --paper: #f7f5f0; --surface: #ffffff; --sunken: #f0ede6; --raised: #ffffff;
+  --ink: #1d1c1a; --ink-2: #55524b; --ink-3: #6b675f;
+  --line: rgba(29, 28, 26, .10); --line-soft: rgba(29, 28, 26, .065);
+  --accent: #f4b400; --accent-hover: #e6a800; --accent-ink: #1d1c1a; --accent-text: #8a5d00;
+  --accent-wash: rgba(244, 180, 0, .13);
+  --ok: #2d7a52; --ok-wash: #eaf4ee; --bad: #b0423a; --bad-wash: #fbeeec;
+  --ring: #b07a00;
+  --shadow-1: 0 1px 2px rgba(29, 28, 26, .04), 0 1px 1px rgba(29, 28, 26, .02);
+  --shadow-2: 0 12px 32px -12px rgba(29, 28, 26, .16), 0 2px 6px rgba(29, 28, 26, .04);
+  --glow: rgba(244, 180, 0, .10);
+  /* Map earlier tokens onto the calm palette so untouched rules inherit restraint. */
+  --bg-obsidian: var(--paper); --bg-surface: var(--surface); --bg-card: var(--surface); --bg-card-hover: var(--sunken);
+  --text-primary: var(--ink); --text-secondary: var(--ink-2); --text-muted: var(--ink-3);
+  --gold: var(--accent-text); --gold-dim: #a06c00; --gold-glow: var(--accent-wash);
+  --danger: var(--bad); --border: var(--line); --outline: var(--line);
+  --sun: var(--accent); --sun-edge: transparent; --violet: var(--ink-2); --violet-edge: transparent;
+  --mint: var(--ok); --mint-edge: transparent; --coral: var(--bad); --coral-edge: transparent; --sky: var(--ring); --sky-edge: transparent;
+  --lift: var(--shadow-1); --radius: 18px; --radius-sm: 12px;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-title: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+body.academy-pwa[data-academy-theme="dark"] {
+  --paper: #121110; --surface: #1a1917; --sunken: #232120; --raised: #201f1c;
+  --ink: #f2f0eb; --ink-2: #bab5ab; --ink-3: #969186;
+  --line: rgba(255, 252, 245, .10); --line-soft: rgba(255, 252, 245, .06);
+  --accent: #f5c542; --accent-hover: #ffd35c; --accent-ink: #1a1608; --accent-text: #f5c542;
+  --accent-wash: rgba(245, 197, 66, .12);
+  --ok: #74c89a; --ok-wash: rgba(116, 200, 154, .12); --bad: #f0958b; --bad-wash: rgba(240, 149, 139, .12);
+  --ring: #f5c542;
+  --shadow-1: none; --shadow-2: 0 16px 40px -16px rgba(0, 0, 0, .7);
+  --glow: rgba(245, 197, 66, .06);
+  --gold-dim: #e9b631;
+  --bg-obsidian: var(--paper); --bg-surface: var(--surface); --bg-card: var(--surface); --bg-card-hover: var(--sunken);
+  --text-primary: var(--ink); --text-secondary: var(--ink-2); --text-muted: var(--ink-3);
+  --gold: var(--accent-text); --gold-glow: var(--accent-wash); --danger: var(--bad); --border: var(--line); --outline: var(--line); --lift: var(--shadow-1);
+  background: var(--paper);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  body.academy-pwa[data-academy-theme="system"] {
+    --paper: #121110; --surface: #1a1917; --sunken: #232120; --raised: #201f1c;
+    --ink: #f2f0eb; --ink-2: #bab5ab; --ink-3: #969186;
+    --line: rgba(255, 252, 245, .10); --line-soft: rgba(255, 252, 245, .06);
+    --accent: #f5c542; --accent-hover: #ffd35c; --accent-ink: #1a1608; --accent-text: #f5c542; --accent-wash: rgba(245, 197, 66, .12);
+    --ok: #74c89a; --ok-wash: rgba(116, 200, 154, .12); --bad: #f0958b; --bad-wash: rgba(240, 149, 139, .12);
+    --ring: #f5c542; --shadow-1: none; --shadow-2: 0 16px 40px -16px rgba(0, 0, 0, .7); --glow: rgba(245, 197, 66, .06);
+    --bg-obsidian: var(--paper); --bg-surface: var(--surface); --bg-card: var(--surface); --bg-card-hover: var(--sunken);
+    --text-primary: var(--ink); --text-secondary: var(--ink-2); --text-muted: var(--ink-3);
+    --gold: var(--accent-text); --gold-glow: var(--accent-wash); --danger: var(--bad); --border: var(--line); --outline: var(--line); --lift: var(--shadow-1);
+    background: var(--paper);
+  }
+}
+/* Sunrise and sunset: a soft sky glow that follows the real light outside. */
+body.academy-pwa[data-academy-phase="dawn"] { --glow: rgba(255, 170, 120, .16); }
+body.academy-pwa[data-academy-phase="dusk"] { --glow: rgba(255, 150, 70, .15); }
+body.academy-pwa[data-academy-theme="dark"][data-academy-phase="dusk"] { --glow: rgba(255, 140, 60, .09); }
+body.academy-pwa[data-academy-theme="dark"][data-academy-phase="night"] { --glow: rgba(140, 160, 255, .05); }
+body.academy-pwa, body.academy-pwa button, body.academy-pwa input, body.academy-pwa select, body.academy-pwa textarea { font-family: var(--font-display); }
+body.academy-pwa h1, body.academy-pwa h2, body.academy-pwa h3 { font-family: var(--font-title); color: var(--ink); letter-spacing: -.02em; }
+body.academy-pwa h1 { font-weight: 700; }
+body.academy-pwa h2, body.academy-pwa h3 { font-weight: 650; }
+body.academy-pwa p, body.academy-pwa li { line-height: 1.55; }
+body.academy-pwa :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 10px; }
+body.academy-pwa ::selection { background: var(--accent-wash); }
+
+/* Bar */
+body.academy-pwa .academy-pwa-bar { background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); border-bottom: 1px solid var(--line-soft); box-shadow: none; }
+body.academy-pwa .academy-pwa-brand { font-size: 15px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
+body.academy-pwa .academy-pwa-brand img { border-radius: 8px; box-shadow: none; }
+body.academy-pwa .academy-progress-badge { background: var(--sunken); color: var(--ink); border: 1px solid var(--line-soft); box-shadow: none; font-weight: 600; font-size: 12.5px; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+body.academy-pwa .academy-offline-status { color: var(--ink-3); font-weight: 500; font-size: 12px; }
+body.academy-pwa .academy-offline-status[data-ready="true"]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--ok); vertical-align: 1px; }
+body.academy-pwa .academy-pwa-bar .academy-recovery-link { color: var(--ink-3); font-size: 13px; text-decoration: none; }
+body.academy-pwa .academy-pwa-bar .academy-recovery-link:hover { color: var(--ink); }
+
+/* Navigation: a quiet sidebar on Mac, an iOS-style tab bar on iPhone */
+body.academy-pwa .academy-nav { background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); border-color: var(--line-soft); }
+body.academy-pwa .academy-nav-btn { color: var(--ink-2); font-weight: 550; border: 0; box-shadow: none; transition: background .15s ease, color .15s ease; }
+body.academy-pwa .academy-nav-btn:hover { transform: none; background: var(--line-soft); color: var(--ink); }
+body.academy-pwa .academy-nav-btn.active { color: var(--ink); background: var(--sunken); border: 0; box-shadow: none; }
+body.academy-pwa .academy-nav-btn.active .academy-nav-icon svg { fill: none; stroke: var(--accent-text); }
+body.academy-pwa .academy-nav-icon svg { stroke-width: 1.8; }
+@media (min-width: 900px) {
+  body.academy-pwa .academy-nav { border-right: 1px solid var(--line-soft); padding: 22px 12px; gap: 2px; }
+  body.academy-pwa .academy-nav-btn { min-height: 40px; border-radius: 10px; font-size: 14.5px; grid-template-columns: 32px 1fr; padding: 6px 10px; }
+  body.academy-pwa .academy-nav-btn.active::before { content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+}
+@media (max-width: 899px) {
+  body.academy-pwa .academy-nav { border-top: 1px solid var(--line-soft); }
+  body.academy-pwa .academy-nav-btn { font-size: 10.5px; font-weight: 600; border-radius: 12px; }
+  body.academy-pwa .academy-nav-btn.active { background: transparent; }
+  body.academy-pwa .academy-nav-btn.active .academy-nav-icon { background: var(--accent-wash); border-radius: 10px; }
+}
+
+/* Buttons */
+body.academy-pwa .ach-btn { min-height: 44px; border-radius: 12px; padding: 10px 18px; font-weight: 600; font-size: 15px; letter-spacing: -.005em; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+body.academy-pwa .ach-btn:hover:not(:disabled) { background: var(--sunken); filter: none; }
+body.academy-pwa .ach-btn:active:not(:disabled) { transform: scale(.98); box-shadow: none; }
+body.academy-pwa .ach-btn-primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 6px 16px -8px rgba(212, 150, 0, .55); }
+body.academy-pwa .ach-btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+body.academy-pwa .ach-btn-secondary { background: var(--surface); border-color: var(--line); color: var(--ink); box-shadow: var(--shadow-1); }
+body.academy-pwa[data-academy-theme="dark"] .ach-btn-secondary { border-color: var(--line); box-shadow: none; }
+body.academy-pwa .ach-btn:disabled { opacity: .45; }
+body.academy-pwa .ach-text-button { color: var(--accent-text); font-weight: 600; background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer; }
+body.academy-pwa .ach-text-button:hover { text-decoration: underline; text-underline-offset: .2em; }
+
+/* Headings & labels */
+body.academy-pwa .ach-eyebrow { background: none; border: 0; padding: 0; color: var(--accent-text); font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+body.academy-pwa .ach-page-heading h1 { font-size: clamp(28px, 3.4vw, 36px); font-weight: 700; letter-spacing: -.025em; }
+
+/* Surfaces: one calm card style; only meaningful groups are boxed */
+body.academy-pwa .ach-today-goal, body.academy-pwa .ach-today-calendar, body.academy-pwa .ach-today-overview, body.academy-pwa .ach-today-review,
+body.academy-pwa .ach-settings-group, body.academy-pwa .ach-resource-card, body.academy-pwa .ach-knowledge-card, body.academy-pwa .ach-achievement-card,
+body.academy-pwa .ach-practice-card, body.academy-pwa .ach-offline-settings, body.academy-pwa .ach-story-card, body.academy-pwa .ach-concept-explorer,
+body.academy-pwa .ach-step-lab, body.academy-pwa .ach-go-deeper, body.academy-pwa .ach-exercise, body.academy-pwa .ach-calibration-card,
+body.academy-pwa .ach-track-card, body.academy-pwa .ach-stat-card, body.academy-pwa .ach-cal, body.academy-pwa .ach-watch-first {
+  background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); box-shadow: var(--shadow-1); color: var(--ink);
+}
+body.academy-pwa .ach-goal-progress, body.academy-pwa .ach-lesson-progress-bar, body.academy-pwa .ach-world-progress, body.academy-pwa .ach-progress-bar { height: 6px; border: 0; background: var(--sunken); border-radius: 99px; }
+body.academy-pwa .ach-goal-progress > span, body.academy-pwa .ach-lesson-progress-fill, body.academy-pwa .ach-world-progress-fill, body.academy-pwa .ach-world-progress > span, body.academy-pwa .ach-progress-fill { background: var(--accent); box-shadow: none; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+
+/* Today */
+body.academy-pwa .ach-today-hero { background: radial-gradient(120% 140% at 100% 0%, var(--glow), transparent 55%), var(--surface); color: var(--ink); border: 1px solid var(--line-soft); border-radius: 24px; box-shadow: var(--shadow-2); min-height: 0; padding: clamp(22px, 3.4vw, 40px); grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: start; }
+body.academy-pwa[data-academy-theme="dark"] .ach-today-hero { background: radial-gradient(120% 140% at 100% 0%, var(--glow), transparent 55%), var(--surface); color: var(--ink); border-color: var(--line-soft); }
+body.academy-pwa .ach-today-hero h1 { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.08; letter-spacing: -.03em; max-width: none; margin: 6px 0 6px; color: var(--ink); }
+body.academy-pwa .ach-today-hero .ach-eyebrow { background: none; color: var(--ink-3); border: 0; letter-spacing: .04em; }
+body.academy-pwa .ach-today-hero p { color: var(--ink-2); font-weight: 450; font-size: 16.5px; opacity: 1; }
+body.academy-pwa .ach-today-lede { margin: 0 0 18px; max-width: 54ch; }
+body.academy-pwa .ach-today-focus { position: relative; display: grid; gap: 8px; padding: 18px 20px 18px 22px; border-radius: 16px; background: var(--sunken); border: 1px solid var(--line-soft); }
+body.academy-pwa .ach-today-focus::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+body.academy-pwa .ach-today-focus-label { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+body.academy-pwa .ach-today-focus-title { margin: 0; font-size: clamp(20px, 2.2vw, 24px); letter-spacing: -.02em; }
+body.academy-pwa .ach-up-next { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
+body.academy-pwa .ach-up-next li { display: inline-flex; gap: 6px; align-items: baseline; padding: 0; border: 0; background: none; border-radius: 0; font-size: 13.5px; }
+body.academy-pwa .ach-up-next li:first-child { display: none; }
+body.academy-pwa .ach-up-next span { color: var(--ink-3); font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+body.academy-pwa .ach-up-next strong { color: var(--ink); font-weight: 600; }
+body.academy-pwa .ach-today-why { margin: 4px 0 0; font-size: 14.5px !important; color: var(--ink-2); }
+body.academy-pwa .ach-today-why strong { color: var(--ink); font-weight: 600; }
+body.academy-pwa .ach-project-link { display: flex; gap: 10px; align-items: baseline; margin: 2px 0 0; font-size: 14px !important; color: var(--ink-2); line-height: 1.5; }
+body.academy-pwa .ach-project-tag { flex: 0 0 auto; font-size: 11.5px; font-weight: 650; letter-spacing: .02em; color: var(--accent-text); background: var(--accent-wash); padding: 2px 8px; border-radius: 99px; }
+body.academy-pwa .ach-today-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 20px; }
+body.academy-pwa .ach-today-continue { min-height: 48px; padding-inline: 26px; font-size: 16px; margin: 0; }
+body.academy-pwa .ach-today-orbit { align-self: center; justify-self: center; }
+body.academy-pwa .ach-today-halo { width: 176px; height: 176px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 50% 45%, var(--accent-wash), transparent 68%); }
+body.academy-pwa .ach-today-zap { width: 112px; height: 112px; }
+body.academy-pwa .ach-today-error { color: var(--bad); }
+body.academy-pwa .ach-today-section-heading h2 { font-size: 19px; margin: 2px 0 0; }
+body.academy-pwa .ach-goal-caption { color: var(--ink-3); font-weight: 500; font-size: 13px; }
+/* Today's plan: a checklist, not a stack of boxes */
+body.academy-pwa .ach-quest-list { gap: 0; }
+body.academy-pwa .ach-quest { background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; padding: 14px 2px; gap: 14px; }
+body.academy-pwa .ach-quest:first-child { border-top: 0; }
+body.academy-pwa .ach-quest.done { background: none; border-color: var(--line-soft); }
+body.academy-pwa .ach-quest-mark { width: 24px; height: 24px; min-width: 24px; border-radius: 50%; border: 1.5px solid var(--line); background: none; color: transparent; font-size: 13px; display: grid; place-items: center; box-shadow: none; }
+body.academy-pwa .ach-quest.done .ach-quest-mark { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+body.academy-pwa .ach-quest.optional .ach-quest-mark { color: var(--ink-3); border-style: dashed; font-size: 10px; }
+body.academy-pwa .ach-quest-body strong { font-weight: 600; font-size: 15px; color: var(--ink); }
+body.academy-pwa .ach-quest.done .ach-quest-body strong { color: var(--ink-2); }
+body.academy-pwa .ach-quest-body small { color: var(--ink-3); font-size: 13px; }
+body.academy-pwa .ach-quest .ach-btn { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+body.academy-pwa .ach-quest-note { color: var(--ink-3); font-size: 13px; }
+body.academy-pwa .ach-quest-done { background: var(--accent-wash); border: 0; border-radius: 14px; color: var(--ink); }
+body.academy-pwa .ach-quest-zap { width: 44px; height: 44px; }
+/* Stats: quiet numbers, no coloured tiles */
+body.academy-pwa .ach-today-summary { gap: 0; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); box-shadow: var(--shadow-1); overflow: hidden; }
+body.academy-pwa .ach-today-stat, body.academy-pwa .ach-today-stat:nth-child(n) { background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); text-align: left; padding: 16px 18px; }
+body.academy-pwa .ach-today-stat + .ach-today-stat { border-top: 1px solid var(--line-soft); }
+body.academy-pwa .ach-today-stat strong { color: var(--ink); font-size: 26px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+body.academy-pwa .ach-today-stat > span:last-child, body.academy-pwa .ach-today-stat small, body.academy-pwa .ach-today-stat span { color: var(--ink-3); font-weight: 500; }
+body.academy-pwa .ach-stat-icon { color: var(--accent-text) !important; font-size: 16px; }
+body.academy-pwa[data-academy-theme="dark"] .ach-today-stat { border-color: var(--line-soft); }
+@media (max-width: 899px) {
+  body.academy-pwa .ach-today-summary { grid-template-columns: repeat(3, 1fr); }
+  body.academy-pwa .ach-today-stat + .ach-today-stat { border-top: 0; border-left: 1px solid var(--line-soft); }
+  body.academy-pwa .ach-today-stat { padding: 14px 12px; text-align: center; }
+  body.academy-pwa .ach-today-stat strong { font-size: 22px; }
+}
+body.academy-pwa .ach-today-world { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 14px; box-shadow: none; }
+body.academy-pwa .ach-today-world:hover:not(:disabled) { background: var(--sunken); transform: none; }
+body.academy-pwa .ach-world-mark { background: color-mix(in srgb, var(--world-color, #8a5d00) 14%, transparent); color: var(--world-color); border: 0; box-shadow: none; border-radius: 10px; }
+body.academy-pwa .ach-review-mark { background: var(--accent-wash); color: var(--accent-text); border: 0; box-shadow: none; }
+
+/* Zap: same friendly character, finer lines and warmer ink */
+body.academy-pwa .zap-body { fill: #f7c948; stroke: #3b2b12; stroke-width: 2.4; }
+body.academy-pwa .zap-tail { fill: #eaa92a; stroke: #3b2b12; stroke-width: 2.2; }
+body.academy-pwa .zap-eye { fill: #2a2016; }
+body.academy-pwa .zap-line, body.academy-pwa .zap-mouth-open { stroke: #3b2b12; stroke-width: 2.4; }
+body.academy-pwa .zap-mouth-open { fill: #7a2c2c; }
+body.academy-pwa .zap-cheek { fill: #f08a7a; opacity: .55; }
+body.academy-pwa .zap-spark { stroke: #fff3c4; stroke-width: 3; opacity: .8; }
+body.academy-pwa .ach-companion { width: 56px; height: 56px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-2); padding: 6px; }
+body.academy-pwa .ach-companion-bubble { background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-2); font-weight: 500; font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  body.academy-pwa:not([data-academy-motion="reduced"]) .ach-today-zap { animation: zap-float 5s ease-in-out infinite; transform-origin: 50% 80%; }
+  body.academy-pwa:not([data-academy-motion="reduced"]) .ach-screen.active { animation: calm-in .32s cubic-bezier(.2,.8,.2,1) both; }
+  body.academy-pwa:not([data-academy-motion="reduced"]) .ach-feedback, body.academy-pwa:not([data-academy-motion="reduced"]) .ach-coach { animation: calm-in .28s cubic-bezier(.2,.8,.2,1) both; }
+  body.academy-pwa:not([data-academy-motion="reduced"]) .ach-option.correct { animation: correct-pulse .5s ease both; }
+  body.academy-pwa:not([data-academy-motion="reduced"]) .ach-option.wrong { animation: gentle-shake .32s ease both; }
+}
+@keyframes zap-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes calm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes correct-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 40%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes gentle-shake { 0%, 100% { transform: none; } 30% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+
+/* Worlds: one clean vertical path */
+body.academy-pwa .ach-world-map { gap: 14px; max-width: 680px; padding: 4px 0 24px; }
+body.academy-pwa .ach-world-map::before { inset: 36px auto 36px 45px; border-left: 2px dashed var(--line); transform: none; }
+body.academy-pwa .ach-world-card, body.academy-pwa .ach-world-card[data-world]:nth-child(odd), body.academy-pwa .ach-world-card[data-world]:nth-child(even) { width: 100%; margin: 0; grid-template-columns: 52px 1fr; column-gap: 16px; padding: 18px 20px; border-radius: 18px; border: 1px solid var(--line-soft); background: var(--surface); box-shadow: var(--shadow-1); }
+body.academy-pwa .ach-world-card:hover:not(:disabled) { transform: none; border-color: var(--line); box-shadow: var(--shadow-2); }
+body.academy-pwa .ach-world-card.locked { filter: none; opacity: .62; box-shadow: none; background: transparent; }
+body.academy-pwa .ach-world-emoji { width: 52px; height: 52px; border-radius: 14px; font-size: 26px; border: 0; box-shadow: none; background: color-mix(in srgb, var(--world-color, #8a5d00) 14%, var(--surface)); color: var(--world-color); }
+body.academy-pwa .ach-world-card.locked .ach-world-emoji { background: var(--sunken); color: var(--ink-3); }
+body.academy-pwa .ach-world-name { font-size: 18px; font-weight: 650; letter-spacing: -.015em; }
+body.academy-pwa .ach-world-desc { font-weight: 400; color: var(--ink-2); font-size: 14.5px; }
+body.academy-pwa .ach-world-here, body.academy-pwa .ach-world-locked-badge, body.academy-pwa .ach-world-complete-badge { background: var(--sunken); color: var(--ink-2); border: 0; box-shadow: none; font-weight: 600; font-size: 11.5px; letter-spacing: .02em; text-transform: none; border-radius: 99px; }
+body.academy-pwa .ach-world-here { background: var(--accent-wash); color: var(--accent-text); }
+
+/* Lessons */
+body.academy-pwa .ach-lesson-header { background: none; border: 0; box-shadow: none; padding: 4px 0 0; gap: 14px; align-items: flex-start; }
+body.academy-pwa .ach-lesson-header .back-btn { width: 40px; height: 40px; min-width: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; }
+body.academy-pwa .ach-lesson-title { font-family: var(--font-title); font-size: clamp(26px, 3.2vw, 34px); font-weight: 700; letter-spacing: -.028em; line-height: 1.12; color: var(--ink); }
+body.academy-pwa .ach-lesson-meta { color: var(--ink-3); font-size: 13.5px; text-transform: capitalize; margin-top: 4px; }
+body.academy-pwa .ach-screen[data-screen="lesson"] > .ach-lesson-body > .ach-project-link { margin: -6px 0 0 54px; }
+body.academy-pwa .ach-watch-first { border-style: solid; background: var(--surface); }
+body.academy-pwa .ach-path-choice { padding: 22px; }
+body.academy-pwa .ach-start-choice h2 { margin: 0 0 4px; font-size: 18px; }
+body.academy-pwa .ach-start-choice p { margin: 0 0 14px; color: var(--ink-2); }
+body.academy-pwa .ach-start-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+body.academy-pwa .ach-start-note { display: block; margin-top: 12px; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
+body.academy-pwa .ach-lesson-intro { color: var(--ink); font-size: 17px; line-height: 1.6; }
+body.academy-pwa .ach-story-card { padding: 22px 24px; }
+body.academy-pwa .ach-story-top h3 { font-size: 20px; font-weight: 650; }
+body.academy-pwa .ach-story-n { background: var(--accent-wash); color: var(--accent-text); border: 0; box-shadow: none; }
+body.academy-pwa .ach-key-takeaways { background: var(--sunken); border: 0; border-radius: var(--radius); box-shadow: none; }
+body.academy-pwa .ach-key-takeaways::before { display: none; }
+body.academy-pwa .ach-exercise { padding: 22px 24px; }
+body.academy-pwa .ach-exercise-q { font-family: var(--font-title); font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--ink); letter-spacing: -.01em; }
+body.academy-pwa .ach-options { gap: 8px; }
+body.academy-pwa .ach-option { min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; font-weight: 450; font-size: 15.5px; padding: 12px 14px; gap: 12px; transition: border-color .15s ease, background .15s ease; }
+body.academy-pwa .ach-option:not(.correct):not(.wrong):hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink) 28%, transparent); background: var(--surface); transform: none; }
+body.academy-pwa .ach-option-key { min-width: 28px; height: 28px; border-radius: 8px; background: var(--sunken); color: var(--ink-2); border: 0; box-shadow: none; font-weight: 650; font-size: 13px; display: inline-grid; place-items: center; }
+body.academy-pwa .ach-option.selected { border-color: var(--accent); }
+body.academy-pwa .ach-option.correct { border-color: var(--ok); background: var(--ok-wash); }
+body.academy-pwa .ach-option.correct .ach-option-key { background: var(--ok); color: #fff; }
+body.academy-pwa .ach-option.wrong { border-color: var(--bad); background: var(--bad-wash); }
+body.academy-pwa .ach-option.wrong .ach-option-key { background: var(--bad); color: #fff; }
+body.academy-pwa .ach-feedback { border: 0; border-radius: 14px; box-shadow: none; padding: 14px 16px; font-weight: 450; font-size: 15px; line-height: 1.55; }
+body.academy-pwa .ach-feedback.correct { background: var(--ok-wash); color: var(--ink); }
+body.academy-pwa .ach-feedback.wrong { background: var(--bad-wash); color: var(--ink); }
+body.academy-pwa .ach-feedback.partial { background: var(--accent-wash); color: var(--ink); }
+body.academy-pwa .ach-feedback-title { font-weight: 650; }
+body.academy-pwa .ach-feedback.correct .ach-feedback-title { color: var(--ok); }
+body.academy-pwa .ach-feedback.wrong .ach-feedback-title { color: var(--bad); }
+body.academy-pwa .ach-misconception { background: none; border: 0; padding: 0; color: var(--ink-2); font-size: 15px; }
+body.academy-pwa .ach-teaching-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+body.academy-pwa .ach-modes-label { font-size: 13px; color: var(--ink-3); margin-right: 2px; }
+body.academy-pwa .ach-mode-btn { min-height: 34px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 13.5px; font-weight: 550; box-shadow: none; cursor: pointer; }
+body.academy-pwa .ach-mode-btn:hover { color: var(--ink); background: var(--sunken); }
+/* Answer coach */
+body.academy-pwa .ach-coach { display: grid; gap: 14px; margin-top: 12px; padding: 18px 20px; border-radius: 16px; background: var(--sunken); border: 1px solid var(--line-soft); }
+body.academy-pwa .ach-coach-kicker { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-text); }
+body.academy-pwa .ach-coach p { margin: 0; }
+body.academy-pwa .ach-coach-choice strong { color: var(--ink); font-weight: 600; }
+body.academy-pwa .ach-misconception-label { color: var(--ink); font-size: 15.5px; font-weight: 500; margin-top: 4px !important; }
+body.academy-pwa .ach-coach-reteach p { color: var(--ink); line-height: 1.6; }
+body.academy-pwa .ach-coach-modes .ach-teaching-modes { margin-top: 2px; }
+body.academy-pwa .ach-coach-modes .ach-modes-label { display: none; }
+body.academy-pwa .ach-coach-mode-out:empty { display: none; }
+body.academy-pwa .ach-mode-answer { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-soft); color: var(--ink); line-height: 1.6; }
+body.academy-pwa .ach-coach-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+body.academy-pwa .ach-coach-note { color: var(--ink-3); font-size: 13px; }
+body.academy-pwa .ach-continue-btn { margin-top: 12px; }
+body.academy-pwa .ach-lesson-progress { color: var(--ink-3); font-size: 13px; }
+body.academy-pwa .ach-lesson-complete, body.academy-pwa .ach-lesson-ready { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); box-shadow: var(--shadow-1); color: var(--ink); }
+
+/* Labs, predictions and readouts */
+body.academy-pwa .ach-step-lab h3, body.academy-pwa .ach-go-deeper h3 { font-size: 19px; font-weight: 650; }
+body.academy-pwa .ach-lab-readout { background: var(--sunken); border: 0; border-radius: 12px; font-weight: 500 !important; color: var(--ink) !important; }
+body.academy-pwa .ach-predict { background: var(--accent-wash); border: 0; border-radius: 14px; padding: 14px 16px; }
+body.academy-pwa .ach-predict-opt[aria-pressed="true"] { border-color: var(--accent); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
+body.academy-pwa .ach-predict-out[data-result="match"] { color: var(--ok); }
+body.academy-pwa input[type="range"] { accent-color: var(--accent); }
+body.academy-pwa .ach-review-later { background: none; border-top: 1px solid var(--line-soft); border-radius: 0; padding-top: 12px; }
+
+/* Settings, resources and progress */
+body.academy-pwa .ach-settings-row { border-color: var(--line-soft); }
+body.academy-pwa .ach-settings-select, body.academy-pwa .ach-settings-group input, body.academy-pwa .ach-settings-group select, body.academy-pwa .ach-settings-group textarea { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: none; min-height: 40px; }
+body.academy-pwa .ach-settings-row > input[type="checkbox"] { accent-color: var(--accent); }
+body.academy-pwa .ach-resource-type, body.academy-pwa .ach-chip-label { background: var(--sunken); color: var(--ink-2); border: 0; box-shadow: none; border-radius: 99px; font-weight: 600; }
+body.academy-pwa .ach-resource-link, body.academy-pwa .ach-mail-link { color: var(--accent-text); }
+body.academy-pwa .ach-knowledge-status { box-shadow: none; }
+body.academy-pwa .ach-toast { background: var(--ink); color: var(--paper); border: 0; border-radius: 14px; box-shadow: var(--shadow-2); font-weight: 500; }
+body.academy-pwa .ach-toast-xp { color: var(--accent); }
+
+@media (max-width: 680px) {
+  body.academy-pwa .ach-today-hero { grid-template-columns: 1fr; padding: 22px 18px; border-radius: 20px; }
+  body.academy-pwa .ach-today-hero h1 { font-size: 28px; }
+  body.academy-pwa .ach-today-orbit { display: none; }
+  body.academy-pwa .ach-today-focus { padding: 16px 16px 16px 18px; }
+  body.academy-pwa .ach-today-continue { width: 100%; }
+  body.academy-pwa .ach-today-actions { gap: 4px; justify-content: center; }
+  body.academy-pwa .ach-exercise, body.academy-pwa .ach-story-card { padding: 18px 16px; }
+  body.academy-pwa .ach-screen[data-screen="lesson"] > .ach-lesson-body > .ach-project-link { margin-left: 0; }
+  body.academy-pwa .ach-start-actions .ach-btn { flex: 1 1 100%; }
+}
+
+/* Calm Gold: overrides for earlier theme-specific rules */
+body.academy-pwa[data-academy-theme] .ach-feedback.wrong { background: var(--bad-wash); }
+body.academy-pwa[data-academy-theme] .ach-feedback.correct { background: var(--ok-wash); }
+body.academy-pwa[data-academy-theme] .ach-feedback, body.academy-pwa[data-academy-theme] .ach-feedback * { color: var(--ink); }
+body.academy-pwa[data-academy-theme] .ach-feedback.wrong .ach-feedback-title { color: var(--bad); }
+body.academy-pwa[data-academy-theme] .ach-feedback.correct .ach-feedback-title { color: var(--ok); }
+body.academy-pwa .ach-lesson-body > .ach-mastery-check { border: 1px solid var(--line-soft); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+body.academy-pwa .ach-lesson-body > .ach-path-choice.ach-start-choice { grid-column: 1 / -1; padding-top: 22px; }
+body.academy-pwa .ach-path-choice::before { display: none; content: none; }
+body.academy-pwa .ach-lesson-body > .ach-project-link { margin: -6px 0 0 54px; }
+body.academy-pwa .ach-story-card, body.academy-pwa .ach-story-card[data-tone] { border: 1px solid var(--line-soft); border-left-width: 1px; border-radius: var(--radius); box-shadow: var(--shadow-1); --tone: var(--accent); }
+body.academy-pwa .ach-story-n { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; font-weight: 650; background: var(--accent-wash); color: var(--accent-text); border: 0; }
+body.academy-pwa .ach-story-count { background: var(--sunken); color: var(--ink-3); font-weight: 550; }
+body.academy-pwa .ach-bigidea-wrap { background: var(--sunken); border-radius: 14px; grid-template-columns: 40px 1fr; padding: 14px 16px; }
+body.academy-pwa .ach-bigidea-zap { width: 40px; height: 40px; }
+body.academy-pwa .ach-bigidea { font-size: 17px; font-weight: 550; letter-spacing: -.01em; color: var(--ink); }
+body.academy-pwa .ach-story-text { font-weight: 400; color: var(--ink-2); font-size: 16px; }
+body.academy-pwa .ach-lesson-content > .ach-lesson-intro { font-size: 18px; font-weight: 450; color: var(--ink); padding: 0; }
+body.academy-pwa .ach-world-card { min-height: 0; }
+body.academy-pwa .ach-world-card.locked { background: var(--paper); }
+body.academy-pwa .ach-quests .ach-today-section-heading .ach-eyebrow, body.academy-pwa .ach-today-summary .ach-stat-icon { display: none; }
+body.academy-pwa .ach-knowledge-card, body.academy-pwa .ach-knowledge-card:nth-child(n) { border-top: 1px solid var(--line-soft); }
+body.academy-pwa .ach-knowledge-card strong, body.academy-pwa .ach-knowledge-card h3 { font-weight: 600; }
+body.academy-pwa .ach-knowledge-heading h2, body.academy-pwa .ach-knowledge-map > h2 { font-weight: 650; font-size: 21px; }
+body.academy-pwa .ach-profile-grid .ach-stat-card, body.academy-pwa .ach-profile-grid .ach-stat-card:nth-child(n) { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+body.academy-pwa .ach-profile-grid .ach-stat-card .ach-stat-val { color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+body.academy-pwa .ach-profile-grid .ach-stat-card .ach-stat-label { color: var(--ink-3); font-weight: 500; }
+@media (max-width: 680px) {
+  body.academy-pwa .ach-companion { width: 44px; height: 44px; border-radius: 14px; padding: 4px; box-shadow: var(--shadow-1); }
+  body.academy-pwa .ach-lesson-body > .ach-project-link { margin-left: 0; }
+}
+body.academy-pwa[data-academy-theme="dark"] .academy-nav-btn.active { background: var(--sunken); color: var(--ink); }
+body.academy-pwa[data-academy-theme="dark"] .ach-up-next li { background: none; color: var(--ink); }
+@media (min-width: 900px) {
+  body.academy-pwa .ach-today-body > .ach-today-summary .ach-today-stat { display: flex; align-items: baseline; gap: 12px; padding: 16px 20px; }
+  body.academy-pwa .ach-today-body > .ach-today-summary .ach-today-stat strong { min-width: 2ch; }
+}
+body.academy-pwa .ach-mode-visual { display: grid; place-items: center; margin-top: 12px; }
+body.academy-pwa .ach-mode-visual .ach-rings { width: min(260px, 100%); height: auto; }
+body.academy-pwa .ach-ring.ring-a { fill: color-mix(in srgb, var(--accent) 12%, var(--surface)); stroke: color-mix(in srgb, var(--accent) 55%, transparent); }
+body.academy-pwa .ach-ring.ring-b { fill: color-mix(in srgb, var(--accent) 24%, var(--surface)); stroke: color-mix(in srgb, var(--accent) 65%, transparent); }
+body.academy-pwa .ach-ring.ring-c { fill: color-mix(in srgb, var(--accent) 42%, var(--surface)); stroke: var(--accent); }
+body.academy-pwa .ach-ring-label { fill: var(--ink); font-size: 12px; font-weight: 600; }
+body.academy-pwa .ach-track-card { border: 1px solid var(--line-soft); border-top: 1px solid var(--line-soft); border-radius: var(--radius); }
+body.academy-pwa .ach-track-card h4 { font-size: 20px; font-weight: 650; letter-spacing: -.015em; }
+body.academy-pwa .ach-track-card p, body.academy-pwa .ach-track-card small { font-weight: 400; color: var(--ink-2); }
+body.academy-pwa .ach-track-meter { height: 6px; border: 0; background: var(--sunken); }
+body.academy-pwa .ach-track-meter span { background: var(--accent); }
+body.academy-pwa .ach-pretest { display: grid; gap: 10px; padding: 18px 20px; border-radius: var(--radius); background: var(--accent-wash); }
+body.academy-pwa .ach-pretest strong { font-family: var(--font-title); font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+body.academy-pwa .ach-pretest .ach-predict-row { display: grid; gap: 8px; }
+body.academy-pwa .ach-pretest .ach-predict-opt { justify-content: flex-start; text-align: left; font-weight: 450; min-height: 44px; }
+body.academy-pwa .ach-pretest .ach-predict-out { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+body.academy-pwa .ach-prediction-recap { margin: 10px 0 0; color: var(--ink-2); font-size: 14.5px; }
+body.academy-pwa .ach-gaps { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); box-shadow: var(--shadow-1); padding: 20px 22px; }
+body.academy-pwa .ach-gaps h2 { font-size: 19px; margin: 0; }
+body.academy-pwa .ach-gap-list { list-style: none; margin: 8px 0 0; padding: 0; }
+body.academy-pwa .ach-gap { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+body.academy-pwa .ach-gap:first-child { border-top: 0; }
+body.academy-pwa .ach-gap strong { display: block; font-weight: 600; text-transform: none; }
+body.academy-pwa .ach-gap small { display: block; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
+body.academy-pwa .ach-gap .ach-gap-when { color: var(--accent-text); font-weight: 550; margin-top: 2px; }
+body.academy-pwa .ach-coach-choice { color: var(--ink-2); font-size: 15px; }
+body.academy-pwa .ach-predict-opt[aria-pressed="true"], body.academy-pwa .ach-predict-opt[aria-pressed="true"] * { color: var(--ink); }
+body.academy-pwa .ach-predict-opt[aria-pressed="true"] { background: var(--surface); font-weight: 550; }
+/* Story visuals: legible in both themes (no text halos, no thick tinted outlines) */
+body.academy-pwa .ach-ring { stroke-width: 1.5; }
+body.academy-pwa .ach-ring.ring-a { fill: color-mix(in srgb, var(--accent) 8%, var(--surface)); stroke: color-mix(in srgb, var(--accent) 45%, transparent); }
+body.academy-pwa .ach-ring.ring-b { fill: color-mix(in srgb, var(--accent) 18%, var(--surface)); stroke: color-mix(in srgb, var(--accent) 60%, transparent); }
+body.academy-pwa .ach-ring.ring-c { fill: color-mix(in srgb, var(--accent) 34%, var(--surface)); stroke: var(--accent); }
+body.academy-pwa .ach-ring-label { fill: var(--ink); stroke: none; paint-order: normal; font-family: var(--font-display); font-size: 13px; font-weight: 600; letter-spacing: -.005em; }
+body.academy-pwa .ach-chips { gap: 8px; }
+body.academy-pwa .ach-chips li { background: var(--sunken); border: 0; border-radius: 14px; padding: 12px 14px; font-weight: 450; color: var(--ink); }
+body.academy-pwa .ach-chip-label { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-weight: 600; font-size: 13.5px; padding: 4px 12px; }
+body.academy-pwa .ach-flow li { font-weight: 450; color: var(--ink); }
+body.academy-pwa .ach-flow li:not(:last-child)::after { border-left: 2px dashed var(--line); left: 17px; }
+body.academy-pwa .ach-flow-n { width: 36px; height: 36px; background: var(--accent-wash); color: var(--accent-text); border: 0; font-weight: 650; }
+body.academy-pwa .ach-bigidea-wrap { align-items: center; }
+
+/* "Show me visually" pictures: tokens, attention, RAG order, agent loop (Calm Gold tokens, both themes) */
+body.academy-pwa .ach-mode-visual[data-picture]:not([data-picture="rings"]) { display: block; place-items: initial; }
+body.academy-pwa .ach-pic { margin: 0; display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: var(--sunken); }
+body.academy-pwa .ach-pic-caption { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+body.academy-pwa .ach-pic-source { font-size: 16px; font-weight: 550; color: var(--ink); letter-spacing: .01em; }
+body.academy-pwa .ach-token-row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+body.academy-pwa .ach-token { display: grid; justify-items: center; gap: 2px; padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); min-width: 34px; }
+body.academy-pwa .ach-token.is-split { background: var(--accent-wash); border-color: var(--accent); }
+body.academy-pwa .ach-token-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; color: var(--ink); white-space: pre; }
+body.academy-pwa .ach-token-id { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+body.academy-pwa .ach-pic-svg { width: 100%; max-width: 420px; height: auto; justify-self: center; overflow: visible; }
+body.academy-pwa .ach-attn-arc { fill: none; stroke: var(--accent); stroke-linecap: round; }
+body.academy-pwa .ach-attn-word { font-size: 15px; font-weight: 500; fill: var(--ink-2); }
+body.academy-pwa .ach-attn-word.is-focus { font-weight: 700; fill: var(--accent-text); }
+body.academy-pwa .ach-attn-word.is-strong { font-weight: 700; fill: var(--ink); }
+body.academy-pwa .ach-attn-weight { font-size: 11px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+body.academy-pwa .ach-pic-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: none; }
+body.academy-pwa .ach-pic-step { position: relative; display: grid; align-content: start; gap: 4px; padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line-soft); font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+body.academy-pwa .ach-pic-step strong { font-size: 15px; color: var(--ink); }
+body.academy-pwa .ach-pic-step-n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-wash); color: var(--accent-text); font-weight: 700; font-size: 13px; }
+body.academy-pwa .ach-pic-step:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 50%; transform: translate(50%, -50%); color: var(--accent-text); font-weight: 700; z-index: 1; }
+@media (max-width: 560px) {
+  body.academy-pwa .ach-pic-steps { grid-template-columns: 1fr; gap: 18px; }
+  body.academy-pwa .ach-pic-step:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -18px; transform: translateX(-50%); }
+}
+body.academy-pwa .ach-loop-svg { max-width: 300px; }
+body.academy-pwa .ach-loop-arrow { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+body.academy-pwa .ach-loop-head { fill: var(--accent); }
+body.academy-pwa .ach-loop-node { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+body.academy-pwa .ach-loop-label { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+body.academy-pwa .ach-loop-centre { font-size: 14px; font-weight: 700; fill: var(--accent-text); }
+body.academy-pwa .ach-loop-sub { font-size: 11px; fill: var(--ink-2); }
+body.academy-pwa .ach-loop-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--ink-2); }
+body.academy-pwa .ach-loop-key strong { color: var(--ink); }
+
+/* Resources: grouped by when they help, with a "why this" line */
+body.academy-pwa .ach-resource-results.is-grouped { display: grid; grid-template-columns: 1fr; gap: 28px; }
+body.academy-pwa .ach-resource-group { display: grid; gap: 12px; }
+body.academy-pwa .ach-resource-group-head { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+body.academy-pwa .ach-resource-group-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 650; color: var(--ink); }
+body.academy-pwa .ach-resource-group-head p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+body.academy-pwa .ach-resource-group-count { font-size: 12px; font-weight: 600; color: var(--ink-3); background: var(--sunken); border-radius: 99px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+body.academy-pwa .ach-resource-group[data-group="watch"] .ach-resource-group-head h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+body.academy-pwa .ach-resource-card { display: grid; align-content: start; gap: 10px; }
+body.academy-pwa .ach-resource-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+body.academy-pwa .ach-resource-level { font-size: 12px; font-weight: 600; color: var(--ink-3); border: 1px solid var(--line); border-radius: 99px; padding: 3px 9px; }
+body.academy-pwa .ach-resource-why { margin: 6px 0 4px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+body.academy-pwa .ach-resource-why-k { color: var(--accent-text); font-weight: 600; }
+body.academy-pwa .ach-resource-tags { font-size: 12.5px; color: var(--ink-3); }

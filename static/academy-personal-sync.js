@@ -2,6 +2,16 @@
 (function () {
   if (globalThis.location && new URLSearchParams(location.search).get('recovery') === '1') return;
   const VAULT_KEY = 'pikachu-academy-sync-connection-v1';
+  const RECEIPT_KEY = 'pikachu-academy-sync-receipt-v1';
+  function savedReceipt() {
+    try {
+      if (!localStorage.getItem(VAULT_KEY)) return {};
+      const receipt = JSON.parse(localStorage.getItem(RECEIPT_KEY));
+      if (receipt?.version !== 1 || !/^[a-f0-9-]{36}$/i.test(receipt.learnerId) ||
+          !Number.isFinite(Date.parse(receipt.at)) || Date.parse(receipt.at) > Date.now()) return {};
+      return {lastSyncedAt: receipt.at, lastSyncedLearnerId: receipt.learnerId};
+    } catch { return {}; }
+  }
   let session = null;
   let pendingJourney = null;
   let inFlight = null;
@@ -9,7 +19,16 @@
   let failures = 0;
   let generation = 0;
   const stillActive = active => session === active && active.generation === generation;
-  let view = {state: 'locked', message: 'Connect your private sync account to share this journey.', lastSyncedAt: null};
+  let view = {state: 'locked', message: 'Connect or unlock private sync to check for changes. Learning remains saved on this device.', lastSyncedAt: null, ...savedReceipt()};
+  function recordSuccess(learnerId) {
+    view.lastSyncedAt = new Date().toISOString();
+    view.lastSyncedLearnerId = learnerId;
+    // A historical receipt is not an unlocked session or a claim of current convergence.
+    try {
+      if (localStorage.getItem(VAULT_KEY)) localStorage.setItem(RECEIPT_KEY,
+        JSON.stringify({version: 1, at: view.lastSyncedAt, learnerId}));
+    } catch { /* Sync succeeded even when local receipt storage is unavailable. */ }
+  }
   const request = (method, path, body) => PikachuAcademyOffline.request(method, path, body);
 
   function update(state, message) {
@@ -57,7 +76,7 @@
           if (!stillActive(active)) return;
           checkJourney(local);
           if (PikachuAcademyJournal.canonical(local) === PikachuAcademyJournal.canonical(decoded)) {
-            view.lastSyncedAt = new Date().toISOString();
+            recordSuccess(local.learner_id);
             failures = 0;
             update('ready', 'Your learning is up to date on this device.');
             document.dispatchEvent(new Event('academy-sync-merged'));
@@ -76,7 +95,7 @@
           if (error.code === 'conflict' && attempt < 2) continue;
           throw error;
         }
-        view.lastSyncedAt = new Date().toISOString();
+        recordSuccess(local.learner_id);
         failures = 0;
         update('ready', 'Your encrypted learning is saved to your private account.');
         document.dispatchEvent(new Event('academy-sync-merged'));
@@ -151,7 +170,12 @@
     session?.controller.abort();
     session = null;
     pendingJourney = null;
-    if (forget) localStorage.removeItem(VAULT_KEY);
+    if (forget) {
+      localStorage.removeItem(VAULT_KEY);
+      localStorage.removeItem(RECEIPT_KEY);
+      view.lastSyncedAt = null;
+      view.lastSyncedLearnerId = null;
+    }
     update('locked', 'Private sync is locked. Offline learning remains available.');
   }
   globalThis.addEventListener('academy-personal-change', () => schedule());
