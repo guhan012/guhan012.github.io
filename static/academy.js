@@ -205,9 +205,11 @@
   function resolvedTheme() {
     const pref = _state.preferences.appearance;
     if (pref === 'auto') return isDaytime() ? 'light' : 'dark';
+    if (pref === 'system') return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     return pref;
   }
   let _themeTimer = 0;
+  let _themeActive = false;
 
   // =========================================================================
   // API & Session Security
@@ -248,6 +250,9 @@
       _state.preferences = normalizePreferences(_state.profile.preferences);
       _state.syncedPreferences = structuredClone(_state.preferences);
       try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(_state.preferences)); } catch {}
+      // The local cache was painted before this asynchronous profile arrived.
+      // Apply the authoritative choice now, including starting/stopping Auto.
+      applyPreferences();
     }
     _state.worldMap = data.worlds || [];
     _state.knowledgeGraph = data.knowledge_graph || null;
@@ -334,15 +339,33 @@
 
   function applyPreferences() {
     if (!document.body.classList.contains('academy-pwa')) return;
+    _themeActive = true;
     document.body.dataset.academyTheme = resolvedTheme();
     document.body.dataset.academyAppearance = _state.preferences.appearance;
     document.body.dataset.academyMotion = _state.preferences.motion;
     document.documentElement.style.colorScheme = document.body.dataset.academyTheme === 'dark' ? 'dark' : document.body.dataset.academyTheme === 'light' ? 'light' : 'light dark';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta && document.body.dataset.academyTheme !== 'system') meta.setAttribute('content', document.body.dataset.academyTheme === 'dark' ? '#15123a' : '#fff4d6');
+    if (meta) meta.setAttribute('content', document.body.dataset.academyTheme === 'dark' ? '#15123a' : '#fff4d6');
+    const note = document.getElementById('academy-appearance-note');
+    if (note) note.textContent = sunSettingNote();
     clearInterval(_themeTimer);
     if (_state.preferences.appearance === 'auto') _themeTimer = setInterval(applyPreferences, 120000);
   }
+
+  // Laptop sleep, restored PWA windows and iPhone suspension can pause timers.
+  // Re-evaluate the local clock on return without changing saved preferences.
+  function refreshThemeOnReturn() {
+    if (_themeActive && document.visibilityState !== 'hidden') applyPreferences();
+  }
+  globalThis.addEventListener?.('pageshow', refreshThemeOnReturn);
+  globalThis.addEventListener?.('focus', refreshThemeOnReturn);
+  document.addEventListener('visibilitychange', refreshThemeOnReturn);
+  const deviceTheme = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+  const refreshDeviceTheme = () => {
+    if (_themeActive && _state.preferences.appearance === 'system') applyPreferences();
+  };
+  if (deviceTheme?.addEventListener) deviceTheme.addEventListener('change', refreshDeviceTheme);
+  else deviceTheme?.addListener?.(refreshDeviceTheme);
 
   // =========================================================================
   // Toast Notifications
@@ -702,7 +725,7 @@
       h('label',{className:'ach-lab-control'},'Weight precision (bits)',bits),
       h('label',{className:'ach-lab-control'},'Example shared memory (GB)',capacity),
       value,bar,calc,warning,h('p',{},'Optional exploration. This is ideal weight arithmetic, not a measurement of your Mac, recommended model or runtime benchmark. No download or AI call is made.'),
-      _state.preferences.travelMode?null:h('div',{className:'ach-concept-choices'},
+      travelPaused()?null:h('div',{className:'ach-concept-choices'},
       h('a',{href:'https://huggingface.co/docs/transformers/quantization/overview',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'Quantization reference'),
       h('a',{href:'https://developer.apple.com/videos/play/wwdc2025/315/',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'Apple unified memory reference')));
     update();qs('.ach-practice-body').replaceChildren(panel);qs('.academy-main')?.scrollTo({top:0});
@@ -736,7 +759,7 @@
       h('p',{},'A client sends a request, a service processes it, and a response describes what happened. HTTP status codes help an app distinguish successful outcomes from denied or unavailable operations.'),
       h('p',{},'Choose a simulated state below. Nothing connects to your Calendar, credentials, internet or other accounts. No real request is made.'),
       choices,result,
-      _state.preferences.travelMode?null:h('a',{href:'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'HTTP status reference'));
+      travelPaused()?null:h('a',{href:'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'HTTP status reference'));
     choose(0);qs('.ach-practice-body').replaceChildren(panel);qs('.academy-main')?.scrollTo({top:0});
   }
 
@@ -765,7 +788,7 @@
       h('p',{},'A variable stores a value. A condition evaluates to true or false. In Python, an if/else statement chooses which branch to follow.'),
       h('label',{className:'ach-lab-control'},'Example available time (minutes)',time),flow,code,result,
       h('p',{},'Optional illustration. This shows the meaning of a fixed example; it does not execute Python or ask you to submit an answer.'),
-      _state.preferences.travelMode?null:h('a',{href:'https://docs.python.org/3/tutorial/controlflow.html',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'Official Python control-flow tutorial'));
+      travelPaused()?null:h('a',{href:'https://docs.python.org/3/tutorial/controlflow.html',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'Official Python control-flow tutorial'));
     update();qs('.ach-practice-body').replaceChildren(panel);qs('.academy-main')?.scrollTo({top:0});
   }
 
@@ -823,7 +846,7 @@
         h('h2',{},lesson.title),h('p',{},`${lesson.minutes} min · ${lesson.subject}`),h('p',{},lesson.intro),
         ...lesson.sections.map(([heading,body])=>h('section',{},h('h3',{},heading),h('p',{},body))),
         h('p',{},'Reference: '+lesson.source),
-        _state.preferences.travelMode?null:h('a',{href:lesson.source_url,target:'_blank',rel:'noopener noreferrer'},'View reference online'),
+        travelPaused()?null:h('a',{href:lesson.source_url,target:'_blank',rel:'noopener noreferrer'},'View reference online'),
         h('p',{},'Your first week has ended. No questions are required; practice remains voluntary.'),
         h('button',{type:'button',className:'ach-btn ach-btn-primary',onClick:async()=>{
           const result=await api('POST',`/elective/${id}/read`,{});
@@ -838,7 +861,7 @@
       h('h2',{},lesson.title),h('p',{},`${lesson.minutes} min · ${lesson.subject}`),h('p',{},lesson.intro),
       ...lesson.sections.map(([heading,body])=>h('section',{},h('h3',{},heading),h('p',{},body))),
       h('p',{},'Reference: '+lesson.source),
-      _state.preferences.travelMode?null:h('a',{href:lesson.source_url,target:'_blank',rel:'noopener noreferrer'},'View reference online'),
+      travelPaused()?null:h('a',{href:lesson.source_url,target:'_blank',rel:'noopener noreferrer'},'View reference online'),
       h('button',{type:'button',className:'ach-btn ach-btn-secondary',onClick:()=>renderPracticeLab(lesson.lab)},lesson.labPassed?'Revisit related practice lab':'Complete related practice lab first'));
     for (const question of lesson.questions) form.append(h('fieldset',{className:'ach-mastery-question'},
       h('legend',{},question.question),...Object.entries(question.options).map(([key,label])=>
@@ -1414,7 +1437,7 @@
     return h('section',{className:'ach-concept-explorer'},
       h('span',{className:'ach-eyebrow'},'EXPLORE AN IDEA'),h('h3',{},'Retrieve evidence before answering'),
       h('p',{},'Try searching a tiny fictional document store. This uses exact tag matching, not embeddings, a model or your private Brain.'),
-      choices,output,_state.preferences.travelMode?null:h('a',{href:'https://arxiv.org/abs/2005.11401',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'Original RAG research paper'));
+      choices,output,travelPaused()?null:h('a',{href:'https://arxiv.org/abs/2005.11401',target:'_blank',rel:'noopener noreferrer',className:'ach-resource-link'},'Original RAG research paper'));
   }
 
   // =========================================================================
@@ -2195,12 +2218,12 @@ const BOSS_ROUNDS = [
     const pick = resourcesFor(lessonId, ['watch'])[0];
     if (!pick) return null;
     return h('section', { className: 'ach-go-deeper ach-watch-first', 'aria-label': 'Watch first' },
-      h('h3', {}, 'Prefer to see it first? (optional)'), resourceLine(pick, _state.preferences.travelMode));
+      h('h3', {}, 'Prefer to see it first? (optional)'), resourceLine(pick, travelPaused()));
   }
   function goDeeperSection(lessonId) {
     const after = resourcesFor(lessonId, ['after']).slice(0, 2), papers = resourcesFor(lessonId, ['paper']).slice(0, 1);
     if (!after.length && !papers.length) return null;
-    const travel = _state.preferences.travelMode;
+    const travel = travelPaused();
     return h('section', { className: 'ach-go-deeper', 'aria-label': 'Go deeper' },
       h('h3', {}, 'Go deeper (optional)'),
       h('p', {}, 'Best after you have tried the practice: a second source on the same idea.'),
@@ -3220,7 +3243,7 @@ const BOSS_ROUNDS = [
     const search = h('input', { type: 'search', 'aria-label': 'Search resources', placeholder: 'Search a topic or author' });
     const status = h('p', { role: 'status', className: 'ach-library-status' });
     const results = h('div', { className: 'ach-resource-results' });
-    const travel = Boolean(_state.preferences.travelMode && globalThis.ACADEMY_OFFLINE_MODE);
+    const travel = Boolean(travelPaused() && globalThis.ACADEMY_OFFLINE_MODE);
     const card = r => h('article', { className: 'ach-resource-card' },
       h('div', { className: 'ach-resource-type' }, r.type),
       h('div', {},
@@ -3336,7 +3359,78 @@ const BOSS_ROUNDS = [
       h('label',{className:'ach-lab-control'},'Restore a private Academy backup',file),restore,importStatus);
   }
 
+  function travelPaused() { return Boolean(_state.preferences.travelMode || globalThis.PikachuAcademyFlight?.settings().enabled); }
+  let flightPaint = 0;
+  async function paintFlightStatus() {
+    const box = el('academy-flight-report'), stamp = ++flightPaint;
+    if (!box) return;
+    try {
+      const data = await PikachuAcademyFlight.status();
+      if (stamp !== flightPaint || !box.isConnected) return;
+      const usage = data.storage.usage == null ? 'unavailable' : (data.storage.usage / 1048576).toFixed(1) + ' MB';
+      box.replaceChildren(
+        h('p', {role: 'status'}, data.activity.message),
+        h('progress', {max: String(Math.max(1, data.activity.total)), value: String(data.activity.completed), 'aria-label': 'Offline bundle download progress'}),
+        h('p', {}, `${data.readyCount} of ${data.planned.length} upcoming lessons ready · ${data.cachedLessonCount} published lessons cached · about ${data.minutes} minutes of upcoming learning.`),
+        h('p', {}, `Target: ${data.config.target} lessons. Published catalogue: ${data.publishedCount}.` +
+          (data.catalogueGap ? ` ${data.catalogueGap} lessons from your target are not yet available. You can take the available lessons now.` : '')),
+        h('p', {}, `Device storage (course and progress): ${usage}. Connection: ${data.connection}. Sync: ${data.sync.state} — ${data.sync.message}`),
+        h('p', {}, 'Core lessons stay downloaded for foundations and reviews. Completed optional downloads are cleared only when no review needs them.'));
+    } catch (error) { if (stamp === flightPaint && box.isConnected) box.textContent = error.message; }
+  }
+  function renderFlightSettings() {
+    const flight = PikachuAcademyFlight, saved = flight.settings();
+    const enabled = h('input', {type: 'checkbox', 'aria-label': 'Enable Flight Mode'});
+    const automatic = h('input', {type: 'checkbox', 'aria-label': 'Automatically replenish lessons'});
+    const cleanup = h('input', {type: 'checkbox', 'aria-label': 'Safe completed download cleanup'});
+    // Use DOM properties: a literal checked="false" would still check a box.
+    enabled.checked = saved.enabled; automatic.checked = saved.automatic; cleanup.checked = saved.cleanup;
+    const choices = h('select', {'aria-label': 'Flight Mode lesson target', className: 'ach-settings-select'},
+      ...[10, 20, 50].map(n => h('option', {value: String(n)}, `${n} lessons`)), h('option', {value: 'custom'}, 'Custom number'));
+    choices.value = [10, 20, 50].includes(saved.target) ? String(saved.target) : 'custom';
+    const custom = h('input', {type: 'number', min: '1', max: '200', value: String(saved.target), 'aria-label': 'Custom Flight Mode lesson count', className: 'ach-settings-select'});
+    custom.hidden = choices.value !== 'custom';
+    const message = h('p', {role: 'status'});
+    function saveTarget() {
+      const target = choices.value === 'custom' ? Number(custom.value) : Number(choices.value);
+      try { flight.configure({target}); message.textContent = ''; paintFlightStatus(); return true; }
+      catch (error) { message.textContent = error.message; return false; }
+    }
+    choices.addEventListener('change', () => { custom.hidden = choices.value !== 'custom'; saveTarget(); });
+    custom.addEventListener('change', saveTarget);
+    const optionalLimit = h('select', {'aria-label': 'Additional lesson download limit', className: 'ach-settings-select'},
+      ...[0, 1, 2].map(n => h('option', {value: String(n)}, String(n))));
+    optionalLimit.value = String(_state.preferences.extraLessonLimit);
+    optionalLimit.addEventListener('change', () => { _state.preferences.extraLessonLimit = Number(optionalLimit.value); savePreferences(); });
+    enabled.addEventListener('change', () => {
+      flight.configure({enabled: enabled.checked});
+      if (enabled.checked) flight.prepare().catch(error => { message.textContent = error.message; });
+    });
+    automatic.addEventListener('change', () => flight.configure({automatic: automatic.checked}));
+    cleanup.addEventListener('change', () => flight.configure({cleanup: cleanup.checked}));
+    const button = h('button', {type: 'button', className: 'ach-btn ach-btn-primary'}, 'Download upcoming lessons');
+    button.addEventListener('click', async () => {
+      if (!saveTarget()) return; button.disabled = true; enabled.checked = true;
+      flight.configure({enabled: true});
+      try { await flight.prepare(); } catch (error) { message.textContent = error.message; }
+      finally { button.disabled = false; paintFlightStatus(); }
+    });
+    const section = h('section', {className: 'ach-settings-group ach-offline-settings'},
+      h('span', {className: 'ach-eyebrow'}, 'FLIGHT MODE'), h('h2', {}, 'Take your next lessons offline'),
+      h('p', {}, 'Choose 10, 20, 50 or a custom number. The default is 20. The available lesson count is shown below. Download settings are specific to this device.'),
+      h('label', {className: 'ach-settings-row'}, enabled, 'Enable Flight Mode'),
+      h('label', {className: 'ach-settings-row'}, 'Upcoming lessons ', choices), custom,
+      h('label', {className: 'ach-settings-row'}, 'Manual optional-subject download limit ', optionalLimit),
+      h('label', {className: 'ach-settings-row'}, automatic, 'Replenish when connected or reopening Academy'),
+      h('label', {className: 'ach-settings-row'}, cleanup, 'Safely clear completed optional downloads'),
+      button, message, h('div', {id: 'academy-flight-report', 'aria-live': 'polite'}, 'Checking this device…'),
+      h('p', {}, 'Lessons, assessments, simulations, explanations and reviews work offline. YouTube videos and external papers are internet-only. Private sync resumes when connected, open and unlocked.'));
+    setTimeout(paintFlightStatus, 0);
+    return section;
+  }
+  document.addEventListener?.('academy-flight-status', () => paintFlightStatus());
   function renderOfflineSettings() {
+    if (globalThis.PikachuAcademyFlight) return renderFlightSettings();
     const status = h('p', { role: 'status', className: 'ach-offline-check' }, 'Check that all core files are available before travel.');
     const travel = h('input', { type:'checkbox', 'aria-label':'Travel mode' });
     travel.checked = Boolean(_state.preferences.travelMode);
@@ -3576,7 +3670,7 @@ const BOSS_ROUNDS = [
     });
 
     const appearance = h('select', { className: 'ach-settings-select', 'aria-label': 'Appearance' },
-      h('option', { value: 'auto' }, 'Sunrise & sunset'),
+      h('option', { value: 'auto' }, 'Auto — sunrise & sunset'),
       h('option', { value: 'system' }, 'Match device'),
       h('option', { value: 'light' }, 'Light'),
       h('option', { value: 'dark' }, 'Dark')
@@ -3631,7 +3725,7 @@ const BOSS_ROUNDS = [
         h('label', { className: 'ach-settings-row' },
           h('span', {},
             h('strong', {}, 'Appearance'),
-            h('small', {}, sunSettingNote())
+            h('small', { id: 'academy-appearance-note' }, sunSettingNote())
           ),
           appearance
         ),

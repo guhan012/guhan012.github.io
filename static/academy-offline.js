@@ -15,6 +15,7 @@
     '/static/academy-icon-512.png',
     '/static/academy-pwa.css',
     '/static/academy-pwa.js',
+    '/static/academy-flight.js',
     '/static/academy-recovery.js',
     '/static/academy-journal.js',
     '/static/academy-sync-transport.js',
@@ -1373,6 +1374,18 @@
 
     if (method === 'GET' && (!normalized || normalized === '/')) {
       return transaction('readonly', state => getWorldMap(state));
+    }
+    if (method === 'GET' && normalized === '/flight/catalogue') {
+      return transaction('readonly', state => ({recommended_id: learningPath(state).next_lesson_id,
+        lessons: [
+          ...allLessons().map(lesson => ({id: lesson.id, title: lesson.title, minutes: lesson.estimated_minutes,
+            kind: 'core', completed: lessonResolved(state, lesson.id), review_pending: Object.values(state.knowledge_graph.concepts)
+              .some(concept => concept.review_due_at && concept.evidence?.some(item => item.lesson_id === lesson.id))})),
+          ...(pack.offline_electives || []).filter(lesson => ['cyber', 'xr'].includes(lesson.id)).map(lesson => ({...lesson,
+            kind: 'elective', completed: Boolean(state.elective_progress[lesson.id] || state.profile.read_electives[lesson.id]),
+            assessed_completed: Boolean(state.elective_progress[lesson.id]),
+            review_pending: Boolean(state.knowledge_graph.concepts[lesson.id === 'cyber' ? 'cybersecurity' : 'xr_3d']?.review_due_at)}))
+        ]}));
     }
     if (method === 'POST' && normalized === '/progress-import-preview') {
       return transaction('readonly', state => importProgress(state,body?.backup,false));

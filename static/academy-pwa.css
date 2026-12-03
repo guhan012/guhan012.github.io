@@ -1,5 +1,11 @@
 html, body { min-height: 100%; }
 
+.academy-pwa-bar .academy-recovery-link,
+.academy-pwa-bar .academy-recovery-link:visited {
+  color: var(--text-secondary);
+  text-underline-offset: .18em;
+}
+
 body.academy-pwa {
   --bg-obsidian: #f5f3ed;
   --bg-surface: #fffefa;

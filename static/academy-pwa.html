@@ -13,15 +13,16 @@
   <link rel="manifest" href="/static/academy-manifest.webmanifest">
   <link rel="icon" href="/static/academy-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/academy-icon-180.png">
-  <link rel="stylesheet" href="/static/academy.css?v=25">
-  <link rel="stylesheet" href="/static/academy-pwa.css?v=25">
-  <script src="/static/academy-recovery.js?v=25" defer></script>
-  <script src="/static/academy-journal.js?v=25" defer></script>
-  <script src="/static/academy-sync-transport.js?v=25" defer></script>
-  <script src="/static/academy-offline.js?v=25" defer></script>
-  <script src="/static/academy-personal-sync.js?v=25" defer></script>
-  <script src="/static/academy.js?v=25" defer></script>
-  <script src="/static/academy-pwa.js?v=25" defer></script>
+  <link rel="stylesheet" href="/static/academy.css?v=27">
+  <link rel="stylesheet" href="/static/academy-pwa.css?v=27">
+  <script src="/static/academy-recovery.js?v=27" defer></script>
+  <script src="/static/academy-journal.js?v=27" defer></script>
+  <script src="/static/academy-sync-transport.js?v=27" defer></script>
+  <script src="/static/academy-offline.js?v=27" defer></script>
+  <script src="/static/academy-personal-sync.js?v=27" defer></script>
+  <script src="/static/academy-flight.js?v=27" defer></script>
+  <script src="/static/academy.js?v=27" defer></script>
+  <script src="/static/academy-pwa.js?v=27" defer></script>
 </head>
 <body class="academy-pwa">
   <header class="academy-pwa-bar">
@@ -33,7 +34,7 @@
     <p id="academy-offline-status" class="academy-offline-status" role="status" aria-live="polite">
       Preparing your offline course…
     </p>
-    <a href="/static/academy-pwa.html?recovery=1" aria-label="Read-only learning recovery">Recovery</a>
+    <a class="academy-recovery-link" href="/static/academy-pwa.html?recovery=1" aria-label="Read-only learning recovery">Recovery</a>
   </header>
   <main id="academy-root" aria-label="Pikachu Academy offline learning"></main>
   <noscript>Enable JavaScript to use the offline learning app.</noscript>

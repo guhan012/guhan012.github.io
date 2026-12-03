@@ -3,7 +3,7 @@
 if (new URLSearchParams(location.search).get('recovery') === '1') return;
 
 globalThis.ACADEMY_OFFLINE_MODE = true;
-const ACADEMY_CACHE_NAME = 'academy-offline-v25';
+const ACADEMY_CACHE_NAME = 'academy-offline-v27';
 
 function setAcademyStatus(message, state) {
   const status = document.getElementById('academy-offline-status');
@@ -109,7 +109,7 @@ navigator.serviceWorker?.addEventListener('controllerchange',()=>{
 
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    if (!globalThis.PikachuAcademyOffline || !globalThis.PikachuAcademyV2) {
+    if (!globalThis.PikachuAcademyOffline || !globalThis.PikachuAcademyV2 || !globalThis.PikachuAcademyFlight) {
       throw new Error('The offline learning modules did not load.');
     }
     await globalThis.PikachuAcademyOffline.ready;
