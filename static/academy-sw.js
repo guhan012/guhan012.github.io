@@ -1,7 +1,7 @@
 'use strict';
 
-importScripts('/static/academy-electives.js?v=29');
-const CACHE_NAME = 'academy-offline-v29';
+importScripts('/static/academy-electives.js?v=30');
+const CACHE_NAME = 'academy-offline-v30';
 const APP_PATH = '/static/academy-pwa.html';
 const ELECTIVES = self.PikachuAcademyElectives;
 let electiveQueue = Promise.resolve();

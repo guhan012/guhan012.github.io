@@ -1,5 +1,12 @@
 html, body { min-height: 100%; }
 
+/* One viewport frame; reserve the phone home-indicator inset only in navigation. */
+body.academy-pwa {
+  --academy-safe-top: env(safe-area-inset-top, 0px);
+  --academy-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --academy-bar-height: 70px;
+}
+
 .academy-pwa-bar .academy-recovery-link,
 .academy-pwa-bar .academy-recovery-link:visited {
   color: var(--text-secondary);
@@ -1373,3 +1380,59 @@ body.academy-pwa[data-academy-motion="reduced"] .ach-boss-hp span { transition: 
 .ach-inject-line small { font-weight: 700; color: var(--text-secondary); }
 .ach-inject-defences { display: grid; gap: 8px; }
 .ach-quest.optional { border-style: dashed; } .ach-quest.optional .ach-quest-mark { background: var(--sky); }
+
+/* Release qualification: fix phone geometry without changing the creative theme. */
+body.academy-pwa { padding: 0; min-height: 100dvh; }
+body.academy-pwa .academy-pwa-bar {
+  box-sizing: border-box;
+  inset: var(--academy-safe-top) 0 auto;
+  height: var(--academy-bar-height);
+  min-height: var(--academy-bar-height);
+}
+body.academy-pwa #academy-root {
+  top: calc(var(--academy-safe-top) + var(--academy-bar-height));
+  bottom: 0;
+  min-height: 0;
+}
+body.academy-pwa #academy-v2-workspace { height: 100%; min-height: 0; }
+body.academy-pwa .academy-main { min-height: 0; min-width: 0; }
+body.academy-pwa .academy-nav {
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+body.academy-pwa .ach-settings-group input,
+body.academy-pwa .ach-settings-group select,
+body.academy-pwa .ach-settings-group textarea { box-sizing: border-box; max-width: 100%; }
+@media (max-width: 899px) {
+  body.academy-pwa .academy-nav { padding-bottom: max(8px, var(--academy-safe-bottom)); }
+}
+@media (max-width: 680px) {
+  body.academy-pwa .academy-pwa-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    padding: 6px 12px 6px 64px;
+  }
+  body.academy-pwa .academy-pwa-brand { min-width: 0; padding-left: 0; white-space: normal; }
+  body.academy-pwa .academy-pwa-brand span { font-size: 14px; line-height: 1.15; }
+  body.academy-pwa .academy-progress-badge { padding: 7px 8px; font-size: 11px; }
+  body.academy-pwa .academy-recovery-link { display: flex; align-items: center; min-height: 44px; font-size: 12px; }
+  body.academy-pwa .ach-companion { top: calc(var(--academy-safe-top) + 12px); }
+  body.academy-pwa .ach-companion-bubble { top: calc(var(--academy-safe-top) + 74px); }
+  body.academy-pwa .ach-settings-group > p { margin: 0; line-height: 1.55; }
+  body.academy-pwa label.ach-settings-row:has(> input[type="checkbox"]) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 44px;
+    gap: 10px;
+    padding-block: 12px;
+  }
+  body.academy-pwa .ach-settings-row > input[type="checkbox"] {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--violet);
+  }
+}
