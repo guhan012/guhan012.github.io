@@ -32,7 +32,8 @@
     for (const row of data.lessons) {
       if (!row || ids.has(row.id) || !Number.isFinite(row.minutes) || row.minutes < 1 || row.minutes > 240 ||
           typeof row.title !== 'string' || row.title.length > 300 ||
-          !(row.kind === 'core' && /^w\d+l\d+$/.test(row.id) || row.kind === 'elective' && ELECTIVES.get(row.id))) throw new Error('The offline lesson catalogue is invalid.');
+          !(row.kind === 'core' && /^w\d+l\d+$/.test(row.id) || row.kind === 'elective' && ELECTIVES.get(row.id) ||
+            row.kind === 'authored' && PikachuAcademyOffline.authoredCatalogue().some(lesson => lesson.id === row.id))) throw new Error('The offline lesson catalogue is invalid.');
       ids.add(row.id);
     }
     return data;
@@ -45,7 +46,8 @@
     if (recommended > 0) upcoming.unshift(...upcoming.splice(recommended, 1));
     const reviews = data.lessons.filter(row => row.completed && row.review_pending);
     const planned = [...upcoming, ...reviews].slice(0, config.target);
-    const cached = row => row.kind === 'core' ? core.ready : Boolean(optional[row.id]);
+    const cached = row => row.kind === 'elective' ? Boolean(optional[row.id]) :
+      core.ready && (row.kind !== 'authored' || core.authoredReady);
     const readyCount = planned.filter(cached).length;
     return {config: {...config}, activity: {...activity}, planned, publishedCount: data.lessons.length,
       upcomingCount: upcoming.length, readyCount, cachedLessonCount: data.lessons.filter(cached).length,

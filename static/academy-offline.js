@@ -7,6 +7,9 @@
   const STORE = 'records';
   const DATA_URL = '/static/academy-offline-data.json';
   const ELECTIVES = globalThis.PikachuAcademyElectives;
+  const AUTHORED = globalThis.PikachuAcademyAuthoredProgress;
+  const AUTHORED_ROUTE = '/authored/activity';
+  let authoredPack;
   const electiveIds = Array.isArray(ELECTIVES?.entries) ? ELECTIVES.entries.map(entry => entry.id) : [];
   const ASSET_PATHS = [
     '/static/academy-pwa.html',
@@ -162,6 +165,10 @@
   const PERSONAL_UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
   const PERSONAL_PREFS = new Set(['dailyGoalLessons', 'dailyGoalMinutes', 'appearance', 'motion',
     'travelMode', 'extraLessonLimit', 'zapStyle', 'seenZap']);
+  const REVIEW_RATINGS_UNAVAILABLE = Object.freeze({
+    error: 'review_ratings_unavailable',
+    message: 'Ratings cannot be saved right now. You can finish this review without them.',
+  });
   let mutationTail = Promise.resolve();
   let pendingOperation = null;
   let replayClock = null;
@@ -199,6 +206,10 @@
     return {saved: true};
   }
   function validateRecordedBody(base, path, body) {
+    if (path === AUTHORED_ROUTE) {
+      if (!AUTHORED?.acceptsEvent(body)) throw new Error('Reconnect to download the reviewed lesson pack before syncing this journey.');
+      return;
+    }
     const lesson = body.lesson_id ? findLesson(body.lesson_id) : null;
     if (path === '/review/later' && (typeof body.concept_id !== 'string' || !Object.hasOwn(base.knowledge_graph.concepts, body.concept_id) || ![1, 3, 7].includes(body.days))) throw new Error('Invalid review operation.');
     if (['/lesson/answer', '/lesson/complete', '/lesson/read', '/lesson/confidence'].includes(path) && !lesson) throw new Error('Invalid lesson operation.');
@@ -208,9 +219,36 @@
     if (path === '/practice-labs/check' && !['matrix', 'defensive-privacy', 'xr-perspective'].includes(body.lab_id)) throw new Error('Invalid practice operation.');
     if (path === '/diagnostic' && (!Array.isArray(body.question_ids) || !body.question_ids.length || body.question_ids.length > 3 || new Set(body.question_ids).size !== body.question_ids.length || body.question_ids.some(id => !pack.onboarding.checks.some(check => check.id === id)))) throw new Error('Assessment operation is missing its original question set.');
   }
+
+  function validReviewRatings(body, checks) {
+    const ratings = body.review_ratings;
+    if (body.focus !== 'review' || ratings?.version !== 1 || Object.keys(ratings).length !== 2 ||
+        !Array.isArray(ratings.items) || !ratings.items.length || ratings.items.length > checks.length ||
+        !Array.isArray(body.answers) || body.answers.length !== checks.length) return false;
+    const checksById = new Map(checks.map(check => [check.id, check]));
+    const answered = new Map();
+    for (const item of body.answers) {
+      const {question_id: id, answer} = item || {};
+      const check = checksById.get(id);
+      if (!check || answered.has(id) || typeof answer !== 'string' ||
+          (answer !== '' && !Object.hasOwn(check.options, answer.trim().toUpperCase()))) return false;
+      answered.set(id, answer.trim());
+    }
+    const rated = new Set();
+    for (const item of ratings.items) {
+      if (!item || Object.keys(item).length !== 2 || !answered.get(item.question_id) ||
+          rated.has(item.question_id) || !['again', 'hard', 'good', 'easy'].includes(item.grade)) return false;
+      rated.add(item.question_id);
+    }
+    return true;
+  }
+
   function applyPersonalEvent(state, event, electives) {
     return inLearningClock(state, event.at, () => {
       const body = event.body;
+      if (event.path === AUTHORED_ROUTE) {
+        return AUTHORED?.acceptsEvent(body) ? {saved: true} : {error: 'authored_pack_required'};
+      }
       if (event.path === '/personal/preferences') return personalPreferences(state, body);
       if (event.path === '/lesson/answer') return evaluate(state, String(body.lesson_id || ''), String(body.exercise_id || ''), String(body.answer || ''));
       if (event.path === '/lesson/complete') return completeLesson(state, String(body.lesson_id || ''));
@@ -252,6 +290,12 @@
       request.onerror = () => reject(new Error('Could not read the personal learning record.'));
     });
   }
+  function authoredProgress({operation, ...scope} = {}) {
+    return operation === undefined
+      ? request('GET', AUTHORED_ROUTE, scope)
+      : request('POST', AUTHORED_ROUTE, {...scope, operation});
+  }
+
   function archivePersonal(store, state, preferences, journal) {
     const id = crypto.randomUUID();
     const created = new Date().toISOString();
@@ -390,11 +434,17 @@
               archivesRequest.onsuccess = () => {
                 try {
                   const journal = journalRequest.result || null;
-                  const recordedBody = pendingOperation?.path === '/diagnostic' ? {...pendingOperation.body, question_ids: selectPracticalChecks(pendingOperation.body.confidence, state, pendingOperation.body.focus).map(check => check.id)} : pendingOperation?.body;
+                  let recordedBody = pendingOperation?.path === '/diagnostic' ? {...pendingOperation.body, question_ids: selectPracticalChecks(pendingOperation.body.confidence, state, pendingOperation.body.focus).map(check => check.id)} : pendingOperation?.body;
+                  const isAuthored = pendingOperation?.path === AUTHORED_ROUTE;
+                  if (isAuthored) {
+                    const {learner_id, ...sharedBody} = recordedBody;
+                    recordedBody = sharedBody;
+                  }
                   const device = deviceRequest.result || (journal ? crypto.randomUUID() : null);
                   const context = {store, journal, device, archives: archivesRequest.result || []};
                   output = inLearningClock(state, pendingOperation?.at, () => action(state, context));
-                  if (state.profile.learner_id && output?.error) return;
+                  if ((state.profile.learner_id || isAuthored) && output?.error) return;
+                  if (isAuthored && output?.unchanged) return;
                   if (journal && pendingOperation && PikachuAcademyJournal.validRoute(pendingOperation.path)) {
                     if (journal.learner_id !== state.profile.learner_id) throw new Error('Personal identity changed. Local records were preserved.');
                     validateRecordedBody(journal.base, pendingOperation.path, recordedBody);
@@ -405,6 +455,14 @@
                         store.put(device, 'personal-device');
                       } catch (error) {
                         if (error.code !== 'sync_capacity') throw error;
+                        if (isAuthored) {
+                          output = {error: 'authored_capacity', message: 'Export your personal backup before adding new lesson activity.'};
+                          return;
+                        }
+                        if (pendingOperation.path === '/diagnostic' && recordedBody.review_ratings !== undefined) {
+                          output = REVIEW_RATINGS_UNAVAILABLE;
+                          return;
+                        }
                         state.profile.sync_capacity_paused = true;
                       }
                     }
@@ -1320,6 +1378,18 @@
   async function dispatchRequest(method, path, body, electives = {}) {
     await ready;
     const normalized = path.replace(/\/+$/, '');
+    if (normalized === AUTHORED_ROUTE) {
+      const {learner_id, pack_id, revision, lesson_id, operation} = body || {};
+      if (!AUTHORED?.accepts(lesson_id, pack_id, revision)) return {error: 'authored_progress_unavailable'};
+      return transaction(method === 'GET' ? 'readonly' : 'readwrite', (state, {journal}) => {
+        if (!learner_id || state.profile.learner_id !== learner_id || journal?.learner_id !== learner_id) {
+          return {error: 'learner_changed'};
+        }
+        if (method === 'GET') return {record: AUTHORED.project(journal, lesson_id)};
+        if (state.profile.sync_capacity_paused) return {error: 'authored_capacity'};
+        return AUTHORED.receipt(journal, {pack_id, revision, lesson_id, operation});
+      });
+    }
     if (method === 'GET' && normalized === '/personal/journal') return transaction('readonly', (state, context) => {
       if (state.profile.sync_capacity_paused) { const error = new Error('Export your personal backup before resuming cloud sync.'); error.code = 'sync_capacity'; throw error; }
       return context.journal;
@@ -1359,11 +1429,13 @@
       return transaction('readonly', state => getWorldMap(state));
     }
     if (method === 'GET' && normalized === '/flight/catalogue') {
-      return transaction('readonly', state => ({recommended_id: learningPath(state).next_lesson_id,
+      return transaction('readonly', (state, {journal}) => ({recommended_id: learningPath(state).next_lesson_id,
         lessons: [
           ...allLessons().map(lesson => ({id: lesson.id, title: lesson.title, minutes: lesson.estimated_minutes,
             kind: 'core', completed: lessonResolved(state, lesson.id), review_pending: Object.values(state.knowledge_graph.concepts)
               .some(concept => concept.review_due_at && concept.evidence?.some(item => item.lesson_id === lesson.id))})),
+          ...(AUTHORED?.catalogue() || []).map(lesson => ({...lesson, kind: 'authored',
+            completed: Boolean(AUTHORED.project(journal, lesson.id).completed_at), review_pending: false})),
           ...(ELECTIVES?.entries || []).map(({id, title, minutes, concept}) => ({id, title, minutes,
             kind: 'elective', completed: Boolean(state.elective_progress[id] || state.profile.read_electives[id]),
             assessed_completed: Boolean(state.elective_progress[id]),
@@ -1438,7 +1510,20 @@
       return transaction('readwrite', state => scheduleReviewLater(state, body?.concept_id, body?.days));
     }
     if (method === 'POST' && normalized === '/diagnostic') {
-      return transaction('readwrite', state => runDiagnostic(state, body?.answers, body?.confidence, body?.focus));
+      return transaction('readwrite', (state, {journal}) => {
+        if (body?.review_ratings !== undefined) {
+          // Only capture explicit ratings for the checks this review will score.
+          // Historical ratings remain opaque to the legacy scheduler during replay.
+          const checks = selectPracticalChecks(body.confidence, state, body.focus);
+          if (!validReviewRatings(body, checks)) return {
+            error: 'invalid_review_ratings',
+            message: 'Save ratings only for answered questions in this review.',
+          };
+          if (!journal || state.profile.sync_capacity_paused) return REVIEW_RATINGS_UNAVAILABLE;
+          return runDiagnostic(state, body.answers, body.confidence, body.focus, checks.map(check => check.id));
+        }
+        return runDiagnostic(state, body?.answers, body?.confidence, body?.focus);
+      });
     }
     if (method === 'POST' && normalized === '/lesson/answer') {
       return transaction('readwrite', state => evaluate(state, String(body?.lesson_id || ''), String(body?.exercise_id || ''), String(body?.answer || '')));
@@ -1511,6 +1596,11 @@
     }
     pack = loadedPack;
     lessonIndex = allLessons();
+    if (AUTHORED) {
+      try {
+        authoredPack = await AUTHORED.prepare(await fetch(AUTHORED.path, {cache: 'no-store'}));
+      } catch (_) { /* The existing curriculum remains available. */ }
+    }
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite');
       tx.objectStore(STORE).put(pack, 'curriculum');
@@ -1525,6 +1615,9 @@
   globalThis.PikachuAcademyOffline = {
     ready,
     request,
+    authoredProgress,
+    get authoredPack() { return authoredPack ? structuredClone(authoredPack) : null; },
+    authoredCatalogue: () => AUTHORED?.catalogue() || [],
     get lessonCount() {
       return pack ? allLessons().length : 0;
     },

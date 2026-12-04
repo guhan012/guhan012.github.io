@@ -780,6 +780,8 @@
       )
     );
     container.appendChild(overview);
+    const interactive = authoredLessonEntry();
+    if (interactive) container.appendChild(interactive);
 
     const reviewCard = h('section', { className: 'ach-today-review' },
       h('div', { className: 'ach-review-mark', 'aria-hidden': 'true' }, '↻'),
@@ -817,6 +819,16 @@
       h('h2', {}, 'Explore a concept'),
       h('p', {}, 'Try a short interactive AI, cybersecurity or XR foundation lab. Labs are separate from the ten core lessons.'),
       h('button', { type: 'button', className: 'ach-btn ach-btn-secondary', onClick: showPracticeLabs }, 'Open practice labs'));
+  }
+
+  function authoredLessonEntry() {
+    const lessons = globalThis.PikachuAcademyOffline?.authoredCatalogue?.() || [];
+    if (!lessons.length || !PikachuAcademyOffline.authoredPack) return null;
+    return h('section', {className: 'ach-today-calendar', 'aria-label': 'Interactive Essential lessons'},
+      h('h2', {}, 'Interactive Essential lessons'),
+      h('div', {className: 'as-chips'},
+        ...lessons.map(lesson => h('button', {type: 'button', className: 'ach-btn ach-btn-secondary',
+          onClick: async () => { await loadLesson(lesson.id); showScreen('lesson'); }}, lesson.title))));
   }
 
   function renderMemoryExplorer() {
@@ -1174,6 +1186,9 @@
     const container = qs('.ach-world-map');
     if (!container) return;
     container.innerHTML = '';
+    const authoredWorld = qs('.ach-authored-world');
+    const authoredEntry = authoredLessonEntry();
+    if (authoredWorld) authoredWorld.replaceChildren(...(authoredEntry ? [authoredEntry] : []));
     const worlds = _state.worldMap || [];
     worlds.forEach((w, i) => {
       const color = WORLD_COLORS[i] || '#dfb751';
@@ -1489,6 +1504,32 @@
   // Lesson Screen
   // =========================================================================
   async function loadLesson(lessonId) {
+    const offline = globalThis.PikachuAcademyOffline;
+    const pack = offline?.authoredPack;
+    if (pack?.lessons.some(lesson => lesson.lesson_id === lessonId)) {
+      const host = qs('.ach-lesson-body');
+      if (!host) return;
+      const learner_id = _state.profile?.learner_id;
+      if (!learner_id) {
+        host.replaceChildren(h('p', {}, 'Create or join your personal journey in Settings to save your place in this lesson.'),
+          h('button', {type: 'button', className: 'ach-btn ach-btn-secondary',
+            onClick: () => { showScreen('settings'); renderSettingsScreen(); }}, 'Open Settings'));
+        return;
+      }
+      const scope = {learner_id, pack_id: pack.pack_id, revision: pack.revision, lesson_id: lessonId};
+      const {record, error} = await offline.authoredProgress(scope);
+      if (error) {
+        host.replaceChildren(h('p', {role: 'status'}, 'This interactive lesson is unavailable. Reopen Academy and try again.'));
+        return;
+      }
+      const studio = h('div', {className: 'ach-authored-lesson'});
+      host.replaceChildren(studio);
+      PikachuAcademyStudio.mount(studio, pack, lessonId, {
+        record,
+        onSave: operation => offline.authoredProgress({...scope, operation}),
+      });
+      return;
+    }
     const data = await api('GET', `/lesson/${lessonId}`);
     if (data.error) { showToast('⚠️', 'Could not load lesson.', 0); return; }
     const attempts = Object.fromEntries(
@@ -4152,6 +4193,7 @@ const BOSS_ROUNDS = [
               </button>
             </div>
             <button class="ach-btn ach-btn-secondary" id="ach-open-labs" type="button" hidden>Explore subject practice labs</button>
+            <div class="ach-authored-world"></div>
             <div class="ach-world-map"></div>
           </div>
 
@@ -4260,6 +4302,12 @@ const BOSS_ROUNDS = [
     renderWorldMap();
     renderCompanion();
     await renderTodayScreen();
+    const picked = globalThis.ACADEMY_OFFLINE_MODE && new URLSearchParams(location.search).get('lesson');
+    if (picked && PikachuAcademyOffline.authoredCatalogue().some(lesson => lesson.id === picked)) {
+      await loadLesson(picked);
+      showScreen('lesson');
+      return;
+    }
     // A newly created personal journey begins with the owner's requested assessment.
     if (_state.profile?.learner_id && _state.profile.assessment_first && !_state.profile.diagnostic_complete) {
       await startDiagnostic('personal-start');

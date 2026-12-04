@@ -1,7 +1,7 @@
 'use strict';
 (function () {
   const recovery = new URLSearchParams(location.search).get('recovery') === '1';
-  const CACHE = 'academy-offline-v33';
+  const CACHE = 'academy-offline-v34';
   const APP = '/static/academy-pwa.html';
   const FILE = '/static/academy-recovery.js';
   const DB = 'pikachu-academy-offline';
@@ -22,7 +22,7 @@
         if (await caches.has(CACHE)) {
           const cache = await caches.open(CACHE);
           const html = await cache.match(APP);
-          if (html && (await html.text()).includes('/static/academy-recovery.js?v=33') && await cache.match(FILE)) {
+          if (html && (await html.text()).includes('/static/academy-recovery.js?v=34') && await cache.match(FILE)) {
             const worker = navigator.serviceWorker.controller;
             if (worker && await new Promise(resolve => {
               const channel = new MessageChannel();

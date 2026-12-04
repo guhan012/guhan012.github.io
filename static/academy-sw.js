@@ -1,9 +1,10 @@
 'use strict';
 
-importScripts('/static/academy-electives.js?v=33');
-const CACHE_NAME = 'academy-offline-v33';
+importScripts('/static/academy-electives.js?v=34', '/static/academy-authored-progress.js?v=34');
+const CACHE_NAME = 'academy-offline-v34';
 const APP_PATH = '/static/academy-pwa.html';
 const ELECTIVES = self.PikachuAcademyElectives;
+const AUTHORED = self.PikachuAcademyAuthoredProgress;
 let electiveQueue = Promise.resolve();
 const ASSETS = [
   APP_PATH,
@@ -21,17 +22,33 @@ const ASSETS = [
     '/static/academy-sync-transport.js',
     '/static/academy-personal-sync.js',
   '/static/academy-offline.js',
+  '/static/academy-authored-progress.js',
+  '/static/academy-studio.js',
+  '/static/academy-studio.css',
+  AUTHORED.path,
   '/static/academy-offline-data.json',
   '/static/academy.js',
   '/static/academy.css',
 ];
 
+async function studioPack(cache, refresh = false) {
+  const saved = !refresh && await cache.match(AUTHORED.path);
+  if (saved) {
+    try { await AUTHORED.prepare(saved.clone()); return saved; } catch (_) {}
+  }
+  const response = await fetch(AUTHORED.path, {cache: 'reload', redirect: 'error'});
+  await AUTHORED.prepare(response.clone());
+  await cache.put(AUTHORED.path, response.clone());
+  return response;
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS.map(path => new Request(path, {cache: 'reload'}))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await studioPack(cache, true);
+    await cache.addAll(ASSETS.filter(path => path !== AUTHORED.path).map(path => new Request(path, {cache: 'reload'})));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -73,6 +90,10 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    if (url.pathname === AUTHORED.path) {
+      try { return await studioPack(cache); }
+      catch (_) { return new Response('Reviewed lessons are unavailable.', {status: 503}); }
+    }
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
     try {
@@ -133,6 +154,7 @@ self.addEventListener('message', event => {
   event.waitUntil((async () => {
     try {
       const cache = await caches.open(CACHE_NAME);
+      await studioPack(cache);
       const missing = [];
       for (const asset of ASSETS) if (!await cache.match(asset)) missing.push(asset);
       if (missing.length) await cache.addAll(missing.map(path => new Request(path, {cache:'reload'})));

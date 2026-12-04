@@ -1,0 +1,1042 @@
+{
+  "pack_id": "essential-ai-builders",
+  "revision": 1,
+  "schema": "academy-authored-pack/1",
+  "title": "Essential AI for builders",
+  "status": "candidate — awaiting Codex integration review",
+  "authored_by": "Claude (curriculum lane), 4 December 2026",
+  "note": "Project examples are fictional snapshots inspired by Jarvis and Pikachu. No exercise touches a real project, credential, device or provider.",
+  "misconceptions": {
+    "routing_frequency_order": "putting the most common rule first, when safety rules must be checked before anything else",
+    "routing_bigger_always_better": "assuming the strongest model is always the safest choice, when it also costs more, runs slower and can send private data off the Mac",
+    "routing_router_is_model": "thinking the router answers the request, when it only decides who should answer",
+    "routing_first_match": "expecting every matching rule to run, when the router stops at the first rule that matches",
+    "routing_privacy_after_complexity": "checking difficulty before privacy, which lets a private but difficult request leave the Mac",
+    "json_python_dict": "treating JSON as a Python dictionary, when JSON only allows double quotes and lowercase true, false and null",
+    "json_trailing_comma": "leaving a comma after the last item, which JSON does not allow",
+    "json_unquoted_key": "writing keys without quotes, as in JavaScript code, when every JSON key must be a double-quoted string",
+    "json_extra_text": "expecting a parser to find JSON inside a sentence, when it needs the JSON text on its own",
+    "json_zero_index": "counting list positions from 1, when JSON arrays and Python lists start at 0",
+    "json_has_dates": "expecting JSON to have a date type, when dates are stored as text in an agreed format"
+  },
+  "lessons": [
+    {
+      "lesson_id": "ess-model-routing",
+      "research_ids": [
+        "AI-4.x Model Gateways & Routing",
+        "PY-02 Conditions and deterministic decision routing"
+      ],
+      "concept_id": "agents_automation",
+      "sub_concept": "model_routing",
+      "related_concepts": [
+        "llm_prompting_context",
+        "python_logic"
+      ],
+      "depth": "essential",
+      "minutes": 12,
+      "prerequisites": [
+        "w1l1"
+      ],
+      "project": "Jarvis",
+      "title": "How Jarvis chooses a model",
+      "summary": "A router looks at a request before any model sees it and sends it to the right place: a quick local model, a stronger one, the cloud, or you.",
+      "steps": [
+        {
+          "id": "route-hook",
+          "renderer": "hook",
+          "label": "Why it matters",
+          "params": {
+            "kicker": "A minute in Jarvis",
+            "title": "Four requests arrive at once. Which model should answer each one?",
+            "body": [
+              "Send everything to the biggest cloud model and Jarvis becomes slow, expensive and sends your private notes off your Mac.",
+              "Send everything to the smallest local model and some answers come back wrong."
+            ],
+            "cards": [
+              "Turn this voice note into a reminder",
+              "Plan a refactor across 40 files",
+              "Summarise my private journal for this week",
+              "Email my landlord about the boiler"
+            ],
+            "question": "Before reading on: what would you check first about each request?",
+            "reveal": "Good instinct if you said “is it private?” or “does it do something in the real world?”. A router asks questions like these, in a careful order, before any model starts work."
+          }
+        },
+        {
+          "id": "route-explain",
+          "renderer": "explain",
+          "label": "The idea",
+          "params": {
+            "title": "A router decides who answers. It doesn’t answer.",
+            "points": [
+              {
+                "head": "Look at the request",
+                "text": "The router reads a few facts: does it touch private data, does it need deep reasoning, does it take an action like sending an email?"
+              },
+              {
+                "head": "Check rules in order",
+                "text": "Rules are checked from top to bottom. The first rule that matches decides. Later rules are never reached."
+              },
+              {
+                "head": "Send it to the right place",
+                "text": "Each destination is a trade-off between capability, speed, cost and privacy. No single model wins on all four."
+              }
+            ],
+            "takeaway": "Routing is a decision made before the model runs. Safety rules go first because order decides which rule wins."
+          }
+        },
+        {
+          "id": "route-analogy",
+          "renderer": "analogy",
+          "label": "Analogy",
+          "params": {
+            "title": "Like a triage nurse in A&E",
+            "body": "A triage nurse doesn’t treat you. They ask a few quick questions and send you to the right place: a GP, the minor injuries unit or straight to resus. Danger signs are checked first, whatever else is going on.",
+            "mapping": [
+              [
+                "Triage nurse",
+                "The router"
+              ],
+              [
+                "Danger signs checked first",
+                "Approval and privacy rules come first"
+              ],
+              [
+                "Minor injuries unit",
+                "A small, fast local model"
+              ],
+              [
+                "Specialist consultant",
+                "A strong cloud model"
+              ]
+            ],
+            "limit": "Where the analogy stops: a nurse uses judgement. A simple router follows exact rules, so the rule order is the judgement."
+          }
+        },
+        {
+          "id": "route-lab",
+          "renderer": "router-lab",
+          "label": "Try the router",
+          "params": {
+            "title": "Route a request yourself",
+            "instructions": "Pick a request or switch its facts on and off. Watch which rule fires and where the request goes. Then try swapping the rule order.",
+            "facts": [
+              {
+                "key": "action",
+                "label": "Takes a real-world action",
+                "hint": "sends, buys, deletes or posts something"
+              },
+              {
+                "key": "private",
+                "label": "Uses private data",
+                "hint": "journal, messages, health, money"
+              },
+              {
+                "key": "complex",
+                "label": "Needs deep reasoning",
+                "hint": "multi-step planning, large code"
+              }
+            ],
+            "requests": [
+              {
+                "id": "voice",
+                "text": "Turn this voice note into a reminder",
+                "facts": {
+                  "action": false,
+                  "private": true,
+                  "complex": false
+                }
+              },
+              {
+                "id": "refactor",
+                "text": "Plan a refactor across 40 files",
+                "facts": {
+                  "action": false,
+                  "private": false,
+                  "complex": true
+                }
+              },
+              {
+                "id": "journal",
+                "text": "Summarise my private journal for this week",
+                "facts": {
+                  "action": false,
+                  "private": true,
+                  "complex": true
+                }
+              },
+              {
+                "id": "email",
+                "text": "Email my landlord about the boiler",
+                "facts": {
+                  "action": true,
+                  "private": true,
+                  "complex": false
+                }
+              },
+              {
+                "id": "weather",
+                "text": "What does ‘ETA’ mean?",
+                "facts": {
+                  "action": false,
+                  "private": false,
+                  "complex": false
+                }
+              }
+            ],
+            "rules": [
+              {
+                "id": "r-action",
+                "when": "action",
+                "test": "Takes a real-world action?",
+                "dest": "ask"
+              },
+              {
+                "id": "r-private",
+                "when": "private",
+                "test": "Uses private data?",
+                "dest": "local",
+                "detail": "local-strong if it also needs deep reasoning, otherwise local-fast"
+              },
+              {
+                "id": "r-complex",
+                "when": "complex",
+                "test": "Needs deep reasoning?",
+                "dest": "cloud"
+              },
+              {
+                "id": "r-default",
+                "when": null,
+                "test": "Anything else",
+                "dest": "fast"
+              }
+            ],
+            "destinations": [
+              {
+                "id": "ask",
+                "name": "Ask Guhan first",
+                "note": "Nothing is sent until you approve",
+                "speed": "waits for you",
+                "cost": "free",
+                "privacy": "stays on Mac"
+              },
+              {
+                "id": "local-fast",
+                "name": "Local fast model",
+                "note": "Small model on the Mac",
+                "speed": "fast",
+                "cost": "free",
+                "privacy": "stays on Mac"
+              },
+              {
+                "id": "local-strong",
+                "name": "Local strong model",
+                "note": "Larger model on the Mac",
+                "speed": "slower",
+                "cost": "free",
+                "privacy": "stays on Mac"
+              },
+              {
+                "id": "cloud-strong",
+                "name": "Cloud strong model",
+                "note": "Most capable, runs remotely",
+                "speed": "medium",
+                "cost": "paid per use",
+                "privacy": "leaves the Mac"
+              }
+            ],
+            "swap_lesson": "With difficulty checked before privacy, your private journal goes to the cloud. Same rules, different order, different outcome. That is why safety rules sit at the top."
+          }
+        },
+        {
+          "id": "route-predict",
+          "renderer": "check",
+          "label": "Predict",
+          "params": {
+            "exercise_id": "ess-model-routing-predict",
+            "kind": "prediction",
+            "question": "Rules are checked top to bottom and the first match wins. A request uses private data and needs deep reasoning, but takes no action. Where does it go?",
+            "options": [
+              {
+                "key": "A",
+                "text": "Cloud strong model, because it needs deep reasoning",
+                "misconception": "routing_privacy_after_complexity"
+              },
+              {
+                "key": "B",
+                "text": "Local strong model",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "Both: the privacy rule and the reasoning rule each run",
+                "misconception": "routing_first_match"
+              }
+            ],
+            "explanation": "The privacy rule is checked before the reasoning rule, so it matches first and keeps the request on the Mac. Because it also needs deep reasoning, it goes to the stronger local model.",
+            "reteach": "Picture the rules as a stack of doors. The request walks through them from the top and leaves by the first door that opens. The privacy door comes before the difficulty door, so a private request never reaches the difficulty question.",
+            "hints": [
+              "Which of the two matching rules is higher in the list?",
+              "Once a rule matches, does the router keep checking?"
+            ]
+          }
+        },
+        {
+          "id": "route-trace",
+          "renderer": "code-trace",
+          "label": "Read the code",
+          "params": {
+            "title": "The same router in eight lines of Python",
+            "intro": "Read it, then predict what it returns for the task below before stepping through.",
+            "language": "python",
+            "code": [
+              "def route(task):",
+              "    if task[\"action\"]:",
+              "        return \"ask_owner\"",
+              "    if task[\"private\"]:",
+              "        return \"local_strong\" if task[\"complex\"] else \"local_fast\"",
+              "    if task[\"complex\"]:",
+              "        return \"cloud_strong\"",
+              "    return \"local_fast\""
+            ],
+            "input_label": "task = {\"action\": False, \"private\": True, \"complex\": False}",
+            "question": "What does route(task) return?",
+            "options": [
+              "\"ask_owner\"",
+              "\"local_fast\"",
+              "\"local_strong\"",
+              "\"cloud_strong\""
+            ],
+            "answer": "\"local_fast\"",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The function receives task. Nothing is decided yet.",
+                "vars": {
+                  "task": "{action: False, private: True, complex: False}"
+                }
+              },
+              {
+                "line": 2,
+                "note": "task[\"action\"] is False, so this branch is skipped.",
+                "vars": {
+                  "task[\"action\"]": "False"
+                }
+              },
+              {
+                "line": 4,
+                "note": "task[\"private\"] is True. This rule matches.",
+                "vars": {
+                  "task[\"private\"]": "True"
+                }
+              },
+              {
+                "line": 5,
+                "note": "task[\"complex\"] is False, so the conditional expression picks \"local_fast\" and the function returns immediately.",
+                "vars": {
+                  "task[\"complex\"]": "False",
+                  "returns": "\"local_fast\""
+                }
+              }
+            ],
+            "after": "Lines 6 to 8 never run. That is “first match wins” written in Python: return ends the function.",
+            "honesty": "Traced step by step for learning. This is not live Python; real code runs arrive with Codex’s secure runner."
+          }
+        },
+        {
+          "id": "route-project",
+          "renderer": "project",
+          "label": "In your projects",
+          "params": {
+            "project": "Jarvis",
+            "title": "Where you’ll meet this",
+            "body": "Jarvis already hands work to different agents and models. Every hand-off is a routing decision: which agent owns this task, which model is good enough, and does a person need to approve it first?",
+            "snapshot_label": "Fictional routing log, inspired by Jarvis",
+            "snapshot": [
+              "09:02  “Summarise standup notes”     → local-fast    (private, simple)",
+              "09:05  “Refactor the sync module”    → cloud-strong  (complex, no private data)",
+              "09:11  “Post the release note”       → ask owner     (public action)"
+            ],
+            "question": "Next time you read a Jarvis task log, ask: which rule sent this here, and was that the right order?"
+          }
+        },
+        {
+          "id": "route-check-1",
+          "renderer": "check",
+          "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-model-routing-q1",
+            "kind": "check",
+            "question": "Why does the “takes a real-world action” rule sit at the very top of Jarvis’s router?",
+            "options": [
+              {
+                "key": "A",
+                "text": "Because actions are the most common kind of request",
+                "misconception": "routing_frequency_order"
+              },
+              {
+                "key": "B",
+                "text": "So any request that sends, buys or deletes something always stops for approval, whatever else is true about it",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "Because the approval step is the cheapest model to run",
+                "misconception": "routing_router_is_model"
+              }
+            ],
+            "explanation": "Top position guarantees the rule is checked first. If an action rule sat lower, a private or complex request that also sends an email could be routed to a model before anyone approved it.",
+            "reteach": "Order isn’t about how often a rule fires. It’s about which rule must win when two match. Put the rules that protect you where nothing can skip past them: the top.",
+            "hints": [
+              "What would happen to “Email my landlord” if the privacy rule came first?",
+              "Is “ask Guhan first” a model, or a pause?"
+            ]
+          }
+        },
+        {
+          "id": "route-check-2",
+          "renderer": "check",
+          "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-model-routing-q2",
+            "kind": "check",
+            "question": "A new version of the router sends every request to the strongest cloud model “to be safe”. What is the main problem?",
+            "options": [
+              {
+                "key": "A",
+                "text": "There’s no problem. A stronger model is always the safer choice",
+                "misconception": "routing_bigger_always_better"
+              },
+              {
+                "key": "B",
+                "text": "Simple requests get slower and cost money, and private data now leaves the Mac",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "Cloud models can’t follow routing rules",
+                "misconception": "routing_router_is_model"
+              }
+            ],
+            "explanation": "Capability is only one of four trade-offs. Routing everything to one place throws away speed, cost and privacy for requests that never needed the strongest model.",
+            "reteach": "Think of the four destinations as four dials: capability, speed, cost, privacy. The strongest cloud model turns capability to maximum but turns privacy and cost the wrong way. A router picks the cheapest place that is still good enough and allowed.",
+            "hints": [
+              "Name the four trade-offs from the lab’s destination cards.",
+              "Where does a private journal end up in this version?"
+            ]
+          }
+        },
+        {
+          "id": "route-teach",
+          "renderer": "teach-back",
+          "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-model-routing-teach",
+            "title": "Explain routing to a friend",
+            "target_seconds": 60,
+            "prompt": "Imagine a friend who doesn’t work in tech asks: “Why doesn’t Jarvis just use the best AI for everything?” Explain it in about a minute. Type it, or say it out loud with the timer.",
+            "placeholder": "Jarvis has a router that…",
+            "checklist": [
+              "Said what a router does (decides, doesn’t answer)",
+              "Gave an example request and where it goes",
+              "Mentioned why order matters or why privacy comes first",
+              "Used everyday words a friend would follow"
+            ],
+            "jargon": [
+              "router",
+              "inference",
+              "local model",
+              "cloud",
+              "LLM",
+              "token"
+            ],
+            "targets": [
+              "Use shorter sentences",
+              "Add one everyday example",
+              "Pause after the key idea",
+              "Explain one technical word",
+              "Start with the main point"
+            ],
+            "example": "Jarvis doesn’t send every question to the same AI. First, a router looks at the request. If it would send an email or spend money, Jarvis asks me first. If it’s private, like my journal, it stays on my Mac. Only big, non-private jobs go to the powerful cloud model. For example, “plan a refactor” goes to the cloud, but “summarise my journal” stays local. It’s like a triage nurse: quick checks first, safety before anything else."
+          }
+        },
+        {
+          "id": "route-recall",
+          "renderer": "retrieval",
+          "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first, out loud or in your head. Then reveal and rate yourself honestly. Your rating is a note for future reviews, not a score.",
+            "cards": [
+              {
+                "card_id": "ess-model-routing-c1",
+                "prompt": "In one sentence, what does a model router do?",
+                "answer": "It reads a request before any model runs and decides where it should go. It doesn’t answer the request itself."
+              },
+              {
+                "card_id": "ess-model-routing-c2",
+                "prompt": "Why does rule order matter?",
+                "answer": "The first matching rule wins, so a rule placed lower can be skipped. Safety rules (actions, privacy) go first."
+              },
+              {
+                "card_id": "ess-model-routing-c3",
+                "prompt": "Name the four trade-offs between destinations.",
+                "answer": "Capability, speed, cost and privacy."
+              }
+            ]
+          }
+        },
+        {
+          "id": "route-depth",
+          "renderer": "depth",
+          "label": "Go deeper",
+          "params": {
+            "optional": true,
+            "sections": [
+              {
+                "level": "Builder",
+                "title": "Write it as a function",
+                "body": "The Python router you traced is a complete, testable function. In the Builder track you’ll add a fourth fact (needs the internet?) and write three small tests that prove the order is right."
+              },
+              {
+                "level": "Mastery",
+                "title": "Learned routers and cascades",
+                "body": "Rules are transparent but rigid. Research systems learn the choice instead: RouteLLM trains a router on human preference data to predict when a cheaper model is good enough. FrugalGPT uses a cascade, trying a cheaper model first and escalating only when its answer looks unreliable. Both trade some transparency for cost savings, and both still need safety rules in front.",
+                "sources": [
+                  {
+                    "title": "RouteLLM: Learning to Route LLMs with Preference Data (arXiv 2406.18665)",
+                    "url": "https://arxiv.org/abs/2406.18665"
+                  },
+                  {
+                    "title": "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv 2305.05176)",
+                    "url": "https://arxiv.org/abs/2305.05176"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "route-video",
+          "renderer": "video",
+          "label": "Watch",
+          "params": {
+            "title": "How We Build Effective Agents: Barry Zhang, Anthropic",
+            "educator": "Barry Zhang, Anthropic — AI Engineer channel",
+            "url": "https://www.youtube.com/watch?v=D7_ipDqhtwk",
+            "duration": "15:09",
+            "segment": "Whole talk. No verified segment timestamps yet.",
+            "why": "A practitioner explains when to use simple workflows such as routing instead of a full agent, which is exactly the decision Jarvis makes.",
+            "takeaway": "Start with the simplest structure that works. A clear routing rule beats an agent that decides everything.",
+            "reading": {
+              "title": "Anthropic — Building effective agents (Workflow: Routing)",
+              "url": "https://www.anthropic.com/research/building-effective-agents"
+            },
+            "verified": "Title, channel and 15:09 duration checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        },
+        {
+          "id": "route-transfer",
+          "renderer": "transfer",
+          "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-model-routing-transfer",
+            "title": "Design a router for Pikachu",
+            "task": "Write three or four rules, in order, for Pikachu. Then say where each of these requests would go: (a) translate a message from Tamil to English, (b) check my bank balance, (c) brainstorm names for a startup.",
+            "placeholder": "1. If …, then …\n2. If …, then …\n3. Otherwise …\n\n(a) …\n(b) …\n(c) …",
+            "checklist": [
+              "My first rule stops real-world actions or money for approval",
+              "Private data stays on the Mac",
+              "Every request reaches some rule (there’s an “otherwise”)",
+              "I said where (a), (b) and (c) go and why"
+            ],
+            "solution": "1. If it takes an action or touches money → ask Guhan first.\n2. If it uses private data → local model (strong if it needs reasoning).\n3. If it needs deep reasoning → cloud strong model.\n4. Otherwise → local fast model.\n\n(a) Translation of a personal message is private → local model.\n(b) Bank balance touches money → ask Guhan first (and the agent should only read, never move money).\n(c) Brainstorming is not private and benefits from creativity → cloud strong, or local fast if you prefer free.",
+            "honesty": "Your answer stays on this device. Nothing here is sent to Pikachu, Jarvis or any provider."
+          }
+        }
+      ],
+      "connects": {
+        "builds_on": "Rules versus learned models (How Machines Learn, w1l2). A router is a small set of rules that decides which learned model runs.",
+        "leads_to": "Tool calling and agents: once a request is routed, an agent decides which tool to use."
+      }
+    },
+    {
+      "lesson_id": "ess-json-basics",
+      "research_ids": [
+        "AI-3.0x JSON & structured outputs",
+        "PY-08 Files and JSON"
+      ],
+      "concept_id": "apis_databases_rag",
+      "sub_concept": "json",
+      "related_concepts": [
+        "llm_prompting_context",
+        "python_logic"
+      ],
+      "depth": "essential",
+      "minutes": 10,
+      "prerequisites": [
+        "ess-model-routing"
+      ],
+      "project": "Pikachu",
+      "title": "Read Pikachu’s JSON",
+      "summary": "JSON is how apps and AI models hand structured information to each other. Learn to read it, spot broken JSON and write your own.",
+      "steps": [
+        {
+          "id": "json-hook",
+          "renderer": "hook",
+          "label": "Why it matters",
+          "params": {
+            "kicker": "Behind “Remind me…”",
+            "title": "You say “Remind me to call Mum at 7.” Pikachu doesn’t save your sentence.",
+            "body": [
+              "It saves labelled facts that a program can read without guessing. They look like this:"
+            ],
+            "code": "{\"title\": \"Call Mum\", \"due\": \"2026-12-04T19:00\", \"done\": false}",
+            "question": "Which part tells Pikachu when to remind you?",
+            "reveal": "“due”. Each fact has a label (the key) and a value. That labelled shape is JSON, and nearly every AI tool call, API reply and settings file you’ll meet uses it."
+          }
+        },
+        {
+          "id": "json-explain",
+          "renderer": "explain",
+          "label": "The idea",
+          "params": {
+            "title": "JSON is text with a strict shape",
+            "points": [
+              {
+                "head": "Objects { }",
+                "text": "Labelled facts. Each key is in double quotes, then a colon, then the value. Commas go between pairs, never after the last one."
+              },
+              {
+                "head": "Arrays [ ]",
+                "text": "An ordered list. Positions start at 0, so the first item is item 0."
+              },
+              {
+                "head": "Six kinds of value",
+                "text": "A string in double quotes, a number, true, false, null, or another object or array nested inside."
+              }
+            ],
+            "takeaway": "JSON is strict on purpose. Any program in any language can read it the same way, so a single stray quote or comma breaks it."
+          }
+        },
+        {
+          "id": "json-analogy",
+          "renderer": "analogy",
+          "label": "Analogy",
+          "params": {
+            "title": "Like a printed form",
+            "body": "Every box on a form has a printed label and something written in it. A form can contain a smaller form, such as an address section, and a list such as “dependants: 1, 2, 3”.",
+            "mapping": [
+              [
+                "Box label",
+                "Key, such as \"due\""
+              ],
+              [
+                "What’s written in the box",
+                "Value, such as \"2026-12-04T19:00\""
+              ],
+              [
+                "An address section inside the form",
+                "A nested object"
+              ],
+              [
+                "A numbered list on the form",
+                "An array"
+              ]
+            ],
+            "limit": "Where the analogy stops: a person can read a messy form. A JSON parser rejects the whole thing if one character is out of place."
+          }
+        },
+        {
+          "id": "json-lab",
+          "renderer": "json-lab",
+          "label": "Explore and break it",
+          "params": {
+            "title": "Inside a Pikachu reminder",
+            "instructions": "Explore: tap any value to see its path and type. Spot the bug: predict whether each version is valid, then check it with a real JSON parser. Edit: change the JSON and watch it validate as you type.",
+            "sample_name": "reminder",
+            "sample": "{\n  \"type\": \"reminder\",\n  \"title\": \"Call Mum\",\n  \"due\": \"2026-12-04T19:00:00+00:00\",\n  \"repeat\": null,\n  \"priority\": 2,\n  \"tags\": [\"family\", \"evening\"],\n  \"done\": false,\n  \"source\": {\"device\": \"iPhone\", \"via\": \"voice\"}\n}",
+            "bugs": [
+              {
+                "id": "single",
+                "label": "Single quotes",
+                "text": "{'title': 'Call Mum', 'done': false}",
+                "misconception": "json_python_dict",
+                "fix": "{\"title\": \"Call Mum\", \"done\": false}"
+              },
+              {
+                "id": "trailing",
+                "label": "Comma at the end",
+                "text": "{\"title\": \"Call Mum\", \"done\": false,}",
+                "misconception": "json_trailing_comma",
+                "fix": "{\"title\": \"Call Mum\", \"done\": false}"
+              },
+              {
+                "id": "unquoted",
+                "label": "Bare key",
+                "text": "{title: \"Call Mum\", \"done\": false}",
+                "misconception": "json_unquoted_key",
+                "fix": "{\"title\": \"Call Mum\", \"done\": false}"
+              },
+              {
+                "id": "python",
+                "label": "Python True",
+                "text": "{\"title\": \"Call Mum\", \"done\": True}",
+                "misconception": "json_python_dict",
+                "fix": "{\"title\": \"Call Mum\", \"done\": true}"
+              },
+              {
+                "id": "chatty",
+                "label": "Model chat",
+                "text": "Sure! Here it is: {\"title\": \"Call Mum\", \"done\": false}",
+                "misconception": "json_extra_text",
+                "fix": "{\"title\": \"Call Mum\", \"done\": false}"
+              },
+              {
+                "id": "valid",
+                "label": "Looks odd, but…",
+                "text": "{\"title\":\"Call Mum\",\"tags\":[],\"repeat\":null}",
+                "valid": true,
+                "why": "No spaces and an empty list are fine. Whitespace doesn’t matter in JSON, and [] and null are valid values."
+              }
+            ]
+          }
+        },
+        {
+          "id": "json-predict",
+          "renderer": "check",
+          "label": "Predict",
+          "params": {
+            "exercise_id": "ess-json-basics-predict",
+            "kind": "prediction",
+            "question": "In the reminder, \"tags\" is [\"family\", \"evening\"]. What does reminder[\"tags\"][1] give?",
+            "options": [
+              {
+                "key": "A",
+                "text": "\"family\"",
+                "misconception": "json_zero_index"
+              },
+              {
+                "key": "B",
+                "text": "\"evening\"",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "An error, because there is no item 1",
+                "misconception": "json_zero_index"
+              }
+            ],
+            "explanation": "Positions start at 0. Item 0 is \"family\" and item 1 is \"evening\".",
+            "reteach": "Think of the position number as “how many steps from the start”. The first item is zero steps in, the second is one step in.",
+            "hints": [
+              "What position does the very first item have?",
+              "Try it in the Explore view: tap “evening”."
+            ]
+          }
+        },
+        {
+          "id": "json-trace",
+          "renderer": "code-trace",
+          "label": "Read the code",
+          "params": {
+            "title": "From JSON text to Python and back",
+            "intro": "Python’s json module turns JSON text into Python values and back again. Predict the last printed line before stepping through.",
+            "language": "python",
+            "code": [
+              "import json",
+              "raw = '{\"title\": \"Call Mum\", \"done\": false, \"tags\": [\"family\"]}'",
+              "reminder = json.loads(raw)",
+              "reminder[\"done\"] = True",
+              "print(reminder[\"tags\"][0])",
+              "print(json.dumps(reminder))"
+            ],
+            "input_label": "No input: the JSON text is on line 2.",
+            "question": "What does the last line print?",
+            "options": [
+              "{\"title\": \"Call Mum\", \"done\": True, \"tags\": [\"family\"]}",
+              "{\"title\": \"Call Mum\", \"done\": true, \"tags\": [\"family\"]}",
+              "{'title': 'Call Mum', 'done': True, 'tags': ['family']}"
+            ],
+            "answer": "{\"title\": \"Call Mum\", \"done\": true, \"tags\": [\"family\"]}",
+            "trace": [
+              {
+                "line": 2,
+                "note": "raw is plain text. Python sees one long string, not data yet.",
+                "vars": {
+                  "raw": "'{\"title\": \"Call Mum\", …}'  (str)"
+                }
+              },
+              {
+                "line": 3,
+                "note": "json.loads parses the text into a Python dict. JSON false becomes Python False.",
+                "vars": {
+                  "reminder": "{'title': 'Call Mum', 'done': False, 'tags': ['family']}  (dict)"
+                }
+              },
+              {
+                "line": 4,
+                "note": "Change a value in the dict, just like any Python dictionary.",
+                "vars": {
+                  "reminder[\"done\"]": "True"
+                }
+              },
+              {
+                "line": 5,
+                "note": "Item 0 of the tags list.",
+                "vars": {
+                  "output": "family"
+                }
+              },
+              {
+                "line": 6,
+                "note": "json.dumps turns the dict back into JSON text: double quotes, and Python True becomes JSON true.",
+                "vars": {
+                  "output": "{\"title\": \"Call Mum\", \"done\": true, \"tags\": [\"family\"]}"
+                }
+              }
+            ],
+            "after": "loads means “load from a string” (text → Python). dumps means “dump to a string” (Python → text). Option C is how Python prints a dict, not JSON.",
+            "honesty": "Traced step by step for learning. This is not live Python; real code runs arrive with Codex’s secure runner."
+          }
+        },
+        {
+          "id": "json-project",
+          "renderer": "project",
+          "label": "In your projects",
+          "params": {
+            "project": "Pikachu",
+            "title": "Where you’ll meet this",
+            "body": "When a model wants Pikachu to do something, it doesn’t act directly. It replies with JSON naming a tool and its arguments. Pikachu parses that JSON, checks it against the rules (the router from the last lesson), and only then acts.",
+            "snapshot_label": "Fictional tool call, inspired by Pikachu",
+            "snapshot": [
+              "{",
+              "  \"tool\": \"create_reminder\",",
+              "  \"arguments\": {\"title\": \"Call Mum\", \"due\": \"2026-12-04T19:00\"}",
+              "}"
+            ],
+            "question": "If the model added “Sure!” before this, what should Pikachu do: guess, or reject and ask again?"
+          }
+        },
+        {
+          "id": "json-check-1",
+          "renderer": "check",
+          "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-json-basics-q1",
+            "kind": "check",
+            "question": "Which of these is valid JSON?",
+            "code_options": true,
+            "options": [
+              {
+                "key": "A",
+                "text": "{'title': 'Call Mum'}",
+                "misconception": "json_python_dict"
+              },
+              {
+                "key": "B",
+                "text": "{\"title\": \"Call Mum\", }",
+                "misconception": "json_trailing_comma"
+              },
+              {
+                "key": "C",
+                "text": "{\"title\": \"Call Mum\", \"done\": false}",
+                "correct": true
+              },
+              {
+                "key": "D",
+                "text": "{title: \"Call Mum\"}",
+                "misconception": "json_unquoted_key"
+              }
+            ],
+            "explanation": "Only C uses double quotes around every key and string, lowercase false, and no comma after the last pair.",
+            "reteach": "Check three things in order: every key in double quotes, every string in double quotes, and no comma right before a closing bracket.",
+            "hints": [
+              "Look at the quote marks first.",
+              "Look at what comes just before the closing }."
+            ]
+          }
+        },
+        {
+          "id": "json-check-2",
+          "renderer": "check",
+          "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-json-basics-q2",
+            "kind": "check",
+            "question": "A model replies: Sure! Here’s your reminder: {\"title\": \"Call Mum\"}. Pikachu’s parser fails. Why?",
+            "options": [
+              {
+                "key": "A",
+                "text": "JSON can’t store reminders",
+                "misconception": "json_has_dates"
+              },
+              {
+                "key": "B",
+                "text": "The parser needs the JSON on its own. The words before it aren’t JSON",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "The title should be a number",
+                "misconception": "json_python_dict"
+              }
+            ],
+            "explanation": "A JSON parser reads the whole text as JSON. “Sure! Here’s…” isn’t JSON, so it stops at the first character. Apps ask the model for JSON only, or use a structured-output feature, and then validate the result.",
+            "reteach": "A parser is strict, not clever. It doesn’t search for the JSON part of a sentence, it expects the whole text to be JSON. Try the “Model chat” example in the lab.",
+            "hints": [
+              "What is the very first character the parser sees?"
+            ]
+          }
+        },
+        {
+          "id": "json-teach",
+          "renderer": "teach-back",
+          "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-json-basics-teach",
+            "title": "Explain JSON in one minute",
+            "target_seconds": 60,
+            "prompt": "A friend sees some JSON on your screen and asks: “What is that, and why does Pikachu need it?” Explain it in about a minute. Type it, or say it out loud with the timer.",
+            "placeholder": "JSON is a way of…",
+            "checklist": [
+              "Said what JSON is (labelled data as text)",
+              "Gave a small example, like a reminder",
+              "Said why it must be strict (programs can’t guess)",
+              "Used everyday words a friend would follow"
+            ],
+            "jargon": [
+              "JSON",
+              "parse",
+              "parser",
+              "object",
+              "array",
+              "key",
+              "value",
+              "schema"
+            ],
+            "targets": [
+              "Use shorter sentences",
+              "Add one everyday example",
+              "Pause after the key idea",
+              "Explain one technical word",
+              "Start with the main point"
+            ],
+            "example": "JSON is a way of writing information as labelled facts, so a program can read it without guessing. When I say “remind me to call Mum at 7”, Pikachu saves something like: title is “Call Mum”, due is 7pm, done is false. It’s like a form where every box has a label. It has to be exact, with double quotes and no extra commas, because a program can’t guess what you meant. That strictness is what lets Pikachu check what an AI asks for before it does anything."
+          }
+        },
+        {
+          "id": "json-recall",
+          "renderer": "retrieval",
+          "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly. Your rating is a note for future reviews, not a score.",
+            "cards": [
+              {
+                "card_id": "ess-json-basics-c1",
+                "prompt": "Name three things that break JSON that Python would accept.",
+                "answer": "Single quotes, Python True/False/None instead of true/false/null, and a comma after the last item."
+              },
+              {
+                "card_id": "ess-json-basics-c2",
+                "prompt": "What is the difference between json.loads and json.dumps?",
+                "answer": "loads turns JSON text into Python values. dumps turns Python values into JSON text."
+              },
+              {
+                "card_id": "ess-json-basics-c3",
+                "prompt": "Why do AI tools use JSON for tool calls?",
+                "answer": "It’s a strict, labelled format any program can parse and check before acting, so the app never has to guess what the model meant."
+              }
+            ]
+          }
+        },
+        {
+          "id": "json-depth",
+          "renderer": "depth",
+          "label": "Go deeper",
+          "params": {
+            "optional": true,
+            "sections": [
+              {
+                "level": "Builder",
+                "title": "Validate the shape, not just the syntax",
+                "body": "Valid JSON can still be wrong for your app: a missing \"due\" or a title that’s a number. JSON Schema describes the shape you expect (required keys, types, allowed values) so a program can reject bad data before acting on it.",
+                "sources": [
+                  {
+                    "title": "JSON Schema — Getting started step by step",
+                    "url": "https://json-schema.org/learn/getting-started-step-by-step"
+                  }
+                ]
+              },
+              {
+                "level": "Mastery",
+                "title": "What JSON deliberately leaves out",
+                "body": "JSON has no date type, no comments and no NaN or Infinity. Dates travel as strings in an agreed format such as ISO 8601. Very large whole numbers can lose precision in languages that store every number as a 64-bit float, which is why IDs are often sent as strings. The standard is short enough to read in full.",
+                "sources": [
+                  {
+                    "title": "RFC 8259 — The JSON Data Interchange Format",
+                    "url": "https://www.rfc-editor.org/rfc/rfc8259"
+                  },
+                  {
+                    "title": "Python documentation — json module",
+                    "url": "https://docs.python.org/3/library/json.html"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "json-video",
+          "renderer": "video",
+          "label": "Watch",
+          "params": {
+            "title": "Learn JSON in 10 Minutes",
+            "educator": "Web Dev Simplified (Kyle Cook)",
+            "url": "https://www.youtube.com/watch?v=iiADhChRriM",
+            "duration": "12:00",
+            "segment": "Whole video. No verified segment timestamps yet.",
+            "why": "A clear, quick walkthrough of objects, arrays and value types, with the same strict rules you practised in the lab.",
+            "takeaway": "Read JSON from the outside in: what is the outer object, which keys does it have, and what type is each value?",
+            "reading": {
+              "title": "json.org — Introducing JSON (the official railroad diagrams)",
+              "url": "https://www.json.org/json-en.html"
+            },
+            "verified": "Title, channel and 12:00 duration checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        },
+        {
+          "id": "json-transfer",
+          "renderer": "transfer",
+          "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-json-basics-transfer",
+            "title": "Write a reminder Pikachu could store",
+            "task": "Write the JSON for: “Water the plants every Sunday at 9am.” Include a title, a time, how it repeats and whether it’s done. The checker below uses a real JSON parser.",
+            "editor": "json",
+            "placeholder": "{\n  \"title\": …\n}",
+            "required_keys": [
+              "title"
+            ],
+            "suggested_keys": [
+              "due",
+              "repeat",
+              "done"
+            ],
+            "checklist": [
+              "It parses as JSON",
+              "It has a \"title\" that is a string",
+              "It says when (\"due\") and how it repeats (\"repeat\")",
+              "\"done\" is true or false, not a string"
+            ],
+            "solution": "{\n  \"type\": \"reminder\",\n  \"title\": \"Water the plants\",\n  \"due\": \"2026-12-06T09:00:00+00:00\",\n  \"repeat\": \"weekly\",\n  \"weekday\": \"sunday\",\n  \"done\": false,\n  \"tags\": [\"home\"]\n}",
+            "honesty": "Checked on this device with the browser’s built-in JSON parser. Nothing is saved to Pikachu or sent anywhere."
+          }
+        }
+      ],
+      "connects": {
+        "builds_on": "How Jarvis chooses a model. The router reads facts about a request, and JSON is how those facts are written down.",
+        "leads_to": "APIs, tool calls and structured outputs, where models and apps exchange JSON."
+      }
+    }
+  ]
+}

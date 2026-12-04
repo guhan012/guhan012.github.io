@@ -3,7 +3,7 @@
 if (new URLSearchParams(location.search).get('recovery') === '1') return;
 
 globalThis.ACADEMY_OFFLINE_MODE = true;
-const ACADEMY_CACHE_NAME = 'academy-offline-v33';
+const ACADEMY_CACHE_NAME = 'academy-offline-v34';
 const ELECTIVES = globalThis.PikachuAcademyElectives;
 
 function setAcademyStatus(message, state) {
@@ -18,8 +18,18 @@ async function verifyCoreDownloads() {
   const cache = await caches.open(ACADEMY_CACHE_NAME);
   const paths = globalThis.PikachuAcademyOffline.assetPaths;
   const matches = await Promise.all(paths.map(path => cache.match(path)));
+  const authored = globalThis.PikachuAcademyAuthoredProgress;
+  let authoredReady = false;
+  if (authored) {
+    const [pack, ...studio] = await Promise.all([authored.path, '/static/academy-authored-progress.js',
+      '/static/academy-studio.js', '/static/academy-studio.css'].map(path => cache.match(path)));
+    if (pack && studio.every(Boolean)) {
+      try { await authored.prepare(pack); authoredReady = Boolean(PikachuAcademyOffline.authoredPack); } catch (_) {}
+    }
+  }
   return { present: matches.filter(Boolean).length, total: paths.length,
-    lessonCount: globalThis.PikachuAcademyOffline.lessonCount, ready: matches.every(Boolean) };
+    lessonCount: globalThis.PikachuAcademyOffline.lessonCount + (authoredReady ? authored.catalogue().length : 0),
+    ready: matches.every(Boolean), authoredReady };
 }
 async function sendDownloadRequest(message) {
   const registration = await navigator.serviceWorker.ready;
