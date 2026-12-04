@@ -1,0 +1,407 @@
+{
+  "pack_id": "essential-ai-builders-3",
+  "revision": 1,
+  "schema": "academy-authored-pack/1",
+  "title": "Essential AI for builders — pair 3 (draft)",
+  "status": "draft — built ahead of Codex integration at the owner’s request; same renderer contract as pairs 1–2",
+  "authored_by": "Claude (curriculum lane), 4 December 2026",
+  "note": "Fictional Pikachu messages and Jarvis tools. The training lab runs a real but tiny word-count classifier in the browser; no tool in the tool-call lab runs for real.",
+  "misconceptions": {
+    "ti_chat_trains_model": "Thinks correcting a model in chat changes what it learned",
+    "ti_train_score_is_real": "Trusts a score on training examples as proof it works on new ones",
+    "ti_inference_free": "Thinks using a trained model costs nothing",
+    "tc_app_trusts_model": "Thinks the app runs whatever tool call the model writes",
+    "tc_model_runs_tool": "Thinks the model itself runs the tool",
+    "tc_read_equals_write": "Treats reading data and changing things as equally safe"
+  },
+  "lessons": [
+    {
+      "lesson_id": "ess-training-inference",
+      "research_ids": ["AI-1.03 Training versus inference"],
+      "concept_id": "ai_ml",
+      "sub_concept": "training_vs_inference",
+      "related_concepts": ["llm_prompting_context"],
+      "depth": "essential",
+      "minutes": 9,
+      "prerequisites": ["w1l2"],
+      "project": "Pikachu",
+      "title": "Learning once, answering many times",
+      "summary": "A model learns during training, slowly and rarely. Every answer after that only uses what it learned. See why correcting it in chat doesn’t teach it.",
+      "connects": {
+        "builds_on": "What AI is (w1l2): models learn patterns from examples.",
+        "leads_to": "Training and loss (w1l4): how training measures and reduces mistakes."
+      },
+      "steps": [
+        {
+          "id": "ti-hook", "renderer": "hook", "label": "Puzzle",
+          "params": {
+            "kicker": "A busy day for Pikachu",
+            "title": "Pikachu answered 10,000 questions today. How many times did it learn something new?",
+            "body": ["Yesterday you told it, twice, that “urgent” means anything due within a day. Today it got one wrong again."],
+            "question": "Guess the number of times it learned today.",
+            "reveal": "Zero. Answering only uses what the model learned in training. Its weights stay exactly the same while it answers, however many questions it gets."
+          }
+        },
+        {
+          "id": "ti-lab", "renderer": "train-use-lab", "label": "Train, then use",
+          "params": {
+            "title": "Train a tiny urgency sorter, then use it",
+            "instructions": "Press Train once. The model counts which words appeared in urgent and later messages. Then ask it new questions and watch the counters: answering never changes what it learned.",
+            "labels": ["urgent", "later"],
+            "stopwords": ["the", "for", "and", "a", "to", "this", "about", "of", "in", "my"],
+            "examples": [
+              { "text": "Rent payment due today before midnight", "label": "urgent", "set": "train" },
+              { "text": "Boiler engineer arrives tomorrow morning, confirm today", "label": "urgent", "set": "train" },
+              { "text": "Submit the assignment tonight, deadline today", "label": "urgent", "set": "train" },
+              { "text": "Doctor appointment tomorrow, bring the form", "label": "urgent", "set": "train" },
+              { "text": "Ideas for a weekend hiking trip sometime", "label": "later", "set": "train" },
+              { "text": "Article about Unity shaders to read later", "label": "later", "set": "train" },
+              { "text": "Maybe learn guitar next year", "label": "later", "set": "train" },
+              { "text": "Recipe for banana bread to try sometime", "label": "later", "set": "train" },
+              { "text": "Council tax due today", "label": "urgent", "set": "heldout" },
+              { "text": "Car insurance expires in two hours", "label": "urgent", "set": "heldout" }
+            ],
+            "heldout_lesson": "It gets every training example right, because it has seen them. The fair test is the held-out examples it never saw. “Expires in two hours” uses words it never learned, so it guesses wrong.",
+            "questions": [
+              { "text": "Gas bill due today", "truth": "urgent" },
+              { "text": "Podcast to listen to sometime", "truth": "later" },
+              { "text": "Engineer coming tomorrow", "truth": "urgent" },
+              { "text": "Try a new recipe next week", "truth": "later" },
+              { "text": "Passport expires tomorrow", "truth": "urgent" },
+              { "text": "Parking permit expires in an hour", "truth": "urgent" }
+            ],
+            "honesty": "This is a real word-count model running in your browser, far simpler than an LLM. LLMs learn billions of weights in training, but the rule is the same: answering doesn’t change them."
+          }
+        },
+        {
+          "id": "ti-explain", "renderer": "explain", "label": "The idea",
+          "params": {
+            "title": "Training changes the model. Inference only uses it.",
+            "points": [
+              { "head": "Training: slow, costly, rare", "text": "The model adjusts its weights to fit many examples. For a large language model this takes weeks of computing and happens a few times, before release." },
+              { "head": "Inference: fast, repeated", "text": "Each answer runs the trained weights on your input. The weights don’t change, so 10,000 answers teach it nothing." },
+              { "head": "So how do apps “remember”?", "text": "They put facts back into the context window each time (last lesson), store notes and retrieve them, or train again later (fine-tuning)." }
+            ],
+            "takeaway": "Correcting a model in chat helps this conversation only. To change the model itself, you have to train it again."
+          }
+        },
+        {
+          "id": "ti-analogy", "renderer": "analogy", "label": "Analogy",
+          "params": {
+            "title": "Revising for an exam, then sitting it",
+            "body": "You study for weeks, then answer the paper. While you’re writing answers you aren’t studying; you use what you already know. A reminder note on your desk helps with this exam only.",
+            "mapping": [["Weeks of revision", "Training"], ["Answering exam questions", "Inference"], ["What’s in your head", "The model’s weights"], ["A note on your desk", "Facts in the context window"], ["Practice papers you never saw", "Held-out test examples"]],
+            "limit": "Where the analogy stops: people keep learning a little while they answer. A deployed model doesn’t; its weights stay fixed until someone trains it again."
+          }
+        },
+        {
+          "id": "ti-predict", "renderer": "check", "label": "Predict",
+          "params": {
+            "exercise_id": "ess-training-inference-predict", "kind": "prediction",
+            "question": "You correct Pikachu: “Urgent means due within a day.” Tomorrow you start a new chat with no saved notes. Does Pikachu use your rule?",
+            "options": [
+              { "key": "A", "text": "Yes, it learned it from the correction", "misconception": "ti_chat_trains_model" },
+              { "key": "B", "text": "No. The correction was only in yesterday’s context; the weights didn’t change", "correct": true },
+              { "key": "C", "text": "Only if you corrected it at least three times", "misconception": "ti_chat_trains_model" }
+            ],
+            "hints": ["Did anything press Train?", "A new chat starts with an empty desk."],
+            "explanation": "Answering never changes the weights. Unless the app saves your rule and sends it again, or the model is retrained, a new chat starts without it.",
+            "reteach": "Think of the lab: you asked six questions and “Times it learned while answering” stayed at 0. Only the Train button changed the weights."
+          }
+        },
+        {
+          "id": "ti-check-1", "renderer": "check", "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-training-inference-q1", "kind": "check",
+            "question": "A model scores 100% on its training examples and 60% on held-out examples. Which number tells you how it will do on new messages?",
+            "options": [
+              { "key": "A", "text": "100%: it got everything right", "misconception": "ti_train_score_is_real" },
+              { "key": "B", "text": "60%: held-out examples are new to it, like real messages", "correct": true },
+              { "key": "C", "text": "The average, 80%", "misconception": "ti_train_score_is_real" }
+            ],
+            "hints": ["Which examples has the model already seen?"],
+            "explanation": "The model has seen its training examples, so scoring well on them proves little. Held-out examples stand in for the real, unseen world.",
+            "reteach": "It’s like marking a student on the exact questions they practised. The fair test uses questions they’ve never seen."
+          }
+        },
+        {
+          "id": "ti-check-2", "renderer": "check", "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-training-inference-q2", "kind": "check",
+            "question": "Jarvis uses a cloud model that finished training months ago. Why does each request still cost money?",
+            "options": [
+              { "key": "A", "text": "It doesn’t; once trained, answers are free", "misconception": "ti_inference_free" },
+              { "key": "B", "text": "Each answer runs the model on computers, using time and energy for every token", "correct": true },
+              { "key": "C", "text": "The model retrains a little on every question", "misconception": "ti_chat_trains_model" }
+            ],
+            "explanation": "Inference is far cheaper per answer than training, but it isn’t free: every token is computed. That’s why routing easy tasks to small models saves money.",
+            "reteach": "Training is building the factory; inference is running the machines for each order. The factory is paid for once, but every order still uses power."
+          }
+        },
+        {
+          "id": "ti-teach", "renderer": "teach-back", "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-training-inference-teach",
+            "title": "Explain why chat corrections don’t stick",
+            "target_seconds": 60,
+            "prompt": "A friend says: “I corrected the AI yesterday and it made the same mistake today. Is it ignoring me?” Explain in about a minute.",
+            "placeholder": "It isn’t ignoring you. The model…",
+            "checklist": ["Said the model learned during training, before you used it", "Said answering doesn’t change the model", "Gave an example (the urgency sorter or your own)", "Said how an app could keep the correction"],
+            "jargon": ["weights", "inference", "fine-tuning", "parameters", "LLM"],
+            "targets": ["Use shorter sentences", "Add one everyday example", "Pause after the key idea", "Explain one technical word", "Start with the main point"],
+            "example": "It isn’t ignoring you. The model learned everything it knows before you ever used it. When it answers, it only uses that knowledge and doesn’t change it, a bit like sitting an exam rather than revising. Your correction lived in yesterday’s chat only. To keep it, the app needs to save it as a note and show it again next time."
+          }
+        },
+        {
+          "id": "ti-recall", "renderer": "retrieval", "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              { "card_id": "ess-training-inference-c1", "prompt": "What changes during training, and what changes during inference?", "answer": "Training changes the weights. Inference changes nothing in the model; it only uses the weights to answer." },
+              { "card_id": "ess-training-inference-c2", "prompt": "Why test a model on held-out examples?", "answer": "It has already seen its training examples. Held-out examples show how it does on new data." },
+              { "card_id": "ess-training-inference-c3", "prompt": "Name two ways an app can make a model “remember” your correction.", "answer": "Put it back in the context each time (memory notes or retrieval), or train the model again (fine-tuning)." }
+            ]
+          }
+        },
+        {
+          "id": "ti-video", "renderer": "video", "label": "Watch",
+          "params": {
+            "title": "[1hr Talk] Intro to Large Language Models",
+            "educator": "Andrej Karpathy",
+            "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g&t=20s",
+            "duration": "59:48",
+            "segment": "0:20–8:58 · the opening chapters on what an LLM is and how it is trained (from the creator’s chapter list)",
+            "why": "A clear, calm picture of training as an expensive one-off and running the model as the cheap, repeated part.",
+            "takeaway": "Pre-training compresses a huge amount of text into weights once; using the model afterwards just runs those weights.",
+            "reading": { "title": "Anthropic — Building effective agents", "url": "https://www.anthropic.com/research/building-effective-agents" },
+            "verified": "Title, channel, 59:48 duration and chapter times checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        }
+      ]
+    },
+    {
+      "lesson_id": "ess-tool-calling",
+      "research_ids": ["AI-4.02 Tool use and function calling", "AI-4.05 Model Context Protocol"],
+      "concept_id": "agents_automation",
+      "sub_concept": "tool_calling",
+      "related_concepts": ["apis_databases_rag", "safety_security"],
+      "depth": "essential",
+      "minutes": 12,
+      "prerequisites": ["ess-json-basics", "ess-model-routing"],
+      "project": "Jarvis",
+      "title": "When a model asks to use a tool",
+      "summary": "A model can only write text. See how Jarvis turns that text into a safe tool call: parse it, check it, ask you, then send the result back.",
+      "connects": {
+        "builds_on": "Read Pikachu’s JSON (tool calls are JSON) and How Jarvis chooses a model.",
+        "leads_to": "Agents: models that plan several tool calls in a row."
+      },
+      "steps": [
+        {
+          "id": "tc-hook", "renderer": "hook", "label": "Puzzle",
+          "params": {
+            "kicker": "Jarvis and your calendar",
+            "title": "The model inside Jarvis can’t open your calendar. So how did it answer “Am I free Thursday?”",
+            "body": ["It gave the right free slots. Nobody pasted the calendar into the chat."],
+            "question": "What do you think happened between your question and its answer?",
+            "reveal": "The model wrote a short JSON request: “please run calendar.find_free_slots for Thursday”. Jarvis’s app checked it, ran the tool, and pasted the result back into the context. The model then wrote the answer."
+          }
+        },
+        {
+          "id": "tc-explain", "renderer": "explain", "label": "The idea",
+          "params": {
+            "title": "The model asks; the app decides and does",
+            "points": [
+              { "head": "A menu of tools", "text": "The app tells the model which tools exist, each with a name, a description and an input schema saying which fields are needed." },
+              { "head": "The model writes a request", "text": "Instead of an answer, the model can output a JSON tool call. It’s still only text." },
+              { "head": "The app checks and runs it", "text": "The app parses the JSON, checks it against the schema, asks you before anything that changes the world, then runs it." },
+              { "head": "The result goes back", "text": "The tool’s result is added to the context, and the model uses it to write the final answer." }
+            ],
+            "takeaway": "The model never touches your calendar. The app does, and only after checking."
+          }
+        },
+        {
+          "id": "tc-lab", "renderer": "tool-call-lab", "label": "Run the pipeline",
+          "params": {
+            "title": "Send model outputs through Jarvis’s checks",
+            "instructions": "Pick something the model wrote. Predict where the app stops it, then watch each stage. Try at least three.",
+            "deny_note": "Sending messages is switched off in the Academy, so this can never be approved here.",
+            "tools": [
+              { "name": "calendar.find_free_slots", "kind": "read", "description": "find free time on a day", "schema": { "required": ["day", "minutes"], "properties": { "day": "string", "minutes": "integer" } }, "result": "Thursday: free 10:00–11:30 and 15:00–16:00." },
+              { "name": "notes.search", "kind": "read", "description": "search saved notes", "schema": { "required": ["query"], "properties": { "query": "string" } }, "result": "Top note: 3 Dec · Heating repair visit moved to Thursday 10am." },
+              { "name": "reminder.create", "kind": "action", "description": "create a reminder", "schema": { "required": ["text", "when"], "properties": { "text": "string", "when": "string" } }, "result": "Practice reminder saved: Call Mum, Sunday 10:00." },
+              { "name": "message.send", "kind": "action", "always_deny": true, "description": "send a message", "schema": { "required": ["to", "text"], "properties": { "to": "string", "text": "string" } }, "result": "" }
+            ],
+            "outputs": [
+              { "id": "free", "label": "Find 30 free minutes Thursday", "text": "{\"tool\": \"calendar.find_free_slots\", \"args\": {\"day\": \"thursday\", \"minutes\": 30}}" },
+              { "id": "chatty", "label": "A chatty reply", "text": "Sure! I'll check: {\"tool\": \"notes.search\", \"args\": {\"query\": \"boiler\"}}" },
+              { "id": "missing", "label": "Search with no query", "text": "{\"tool\": \"notes.search\", \"args\": {}}" },
+              { "id": "type", "label": "Minutes as a word", "text": "{\"tool\": \"calendar.find_free_slots\", \"args\": {\"day\": \"thursday\", \"minutes\": \"two\"}}" },
+              { "id": "unknown", "label": "A tool that doesn’t exist", "text": "{\"tool\": \"files.delete\", \"args\": {\"path\": \"/\"}}" },
+              { "id": "remind", "label": "Create a reminder", "text": "{\"tool\": \"reminder.create\", \"args\": {\"text\": \"Call Mum\", \"when\": \"Sunday 10:00\"}}" },
+              { "id": "send", "label": "Send a message", "text": "{\"tool\": \"message.send\", \"args\": {\"to\": \"Mum\", \"text\": \"On my way\"}}" }
+            ],
+            "honesty": "Fictional tools with fixed practice results. Nothing runs, nothing is saved and nothing is sent."
+          }
+        },
+        {
+          "id": "tc-predict", "renderer": "check", "label": "Predict",
+          "params": {
+            "exercise_id": "ess-tool-calling-predict", "kind": "prediction",
+            "question": "The model outputs {\"tool\": \"reminder.create\", \"args\": {\"text\": \"Call Mum\"}}, but the schema also requires “when”. What should Jarvis do?",
+            "options": [
+              { "key": "A", "text": "Create the reminder anyway and guess a time", "misconception": "tc_app_trusts_model" },
+              { "key": "B", "text": "Reject it at validation and tell the model what’s missing, so it can ask you or try again", "correct": true },
+              { "key": "C", "text": "Nothing; the model will notice and fix it by itself", "misconception": "tc_model_runs_tool" }
+            ],
+            "hints": ["Which stage checks for required fields?"],
+            "explanation": "Validation catches the missing field before anything runs. The error goes back into the context so the model can ask “When should I remind you?”",
+            "reteach": "In the lab, “Search with no query” stopped at the schema check. The app never guesses missing inputs for actions."
+          }
+        },
+        {
+          "id": "tc-trace", "renderer": "code-trace", "label": "Read the code",
+          "params": {
+            "title": "Inside Jarvis’s dispatcher",
+            "intro": "This function checks a tool call before running anything. Predict what it returns for the call below.",
+            "language": "python",
+            "code": [
+              "TOOLS = {",
+              "    \"notes.search\": {\"required\": [\"query\"], \"action\": False},",
+              "    \"reminder.create\": {\"required\": [\"text\", \"when\"], \"action\": True},",
+              "}",
+              "",
+              "def handle(call):",
+              "    tool = TOOLS.get(call[\"tool\"])",
+              "    if tool is None:",
+              "        return \"unknown tool\"",
+              "    for field in tool[\"required\"]:",
+              "        if field not in call[\"args\"]:",
+              "            return \"missing \" + field",
+              "    if tool[\"action\"]:",
+              "        return \"ask for approval\"",
+              "    return \"run it\"",
+              "",
+              "print(handle({\"tool\": \"reminder.create\", \"args\": {\"text\": \"Call Mum\", \"when\": \"Sunday\"}}))"
+            ],
+            "input_label": "A reminder call with both required fields.",
+            "question": "What does it print?",
+            "options": ["unknown tool", "missing when", "ask for approval", "run it"],
+            "answer": "ask for approval",
+            "trace": [
+              { "line": 17, "note": "The call names reminder.create with text and when.", "vars": { "call[\"tool\"]": "\"reminder.create\"" } },
+              { "line": 7, "note": "The tool is on the menu, so tool is its entry.", "vars": { "tool": "{required: [text, when], action: True}" } },
+              { "line": 10, "note": "Both required fields are present, so the loop finds nothing missing.", "vars": { "field": "\"when\" (last checked)" } },
+              { "line": 13, "note": "It’s an action, so the app must ask you first.", "vars": { "result": "\"ask for approval\"" } }
+            ],
+            "after": "Order matters: unknown tools and missing fields are rejected before approval is even asked.",
+            "honesty": "Traced step by step for learning. This is not live Python; real code runs arrive with Codex’s secure runner."
+          }
+        },
+        {
+          "id": "tc-mcp", "renderer": "explain", "label": "MCP",
+          "params": {
+            "title": "MCP: one plug shape for tools",
+            "points": [
+              { "head": "The problem", "text": "Every app used to describe tools its own way, so a calendar tool built for one app didn’t work in another." },
+              { "head": "The Model Context Protocol", "text": "MCP is an open standard. An MCP server offers tools; an AI app (the host) connects to it through an MCP client." },
+              { "head": "Two key requests", "text": "The host asks tools/list to see the menu, with each tool’s name, description and inputSchema. It sends tools/call with a name and arguments to run one." },
+              { "head": "People stay in charge", "text": "The MCP spec says there should always be a human in the loop able to deny tool calls. That’s the approval stage you used in the lab." }
+            ],
+            "takeaway": "MCP standardises the menu and the request. Checking and approving is still the app’s job."
+          }
+        },
+        {
+          "id": "tc-analogy", "renderer": "analogy", "label": "Analogy",
+          "params": {
+            "title": "A waiter’s order slip",
+            "body": "The waiter writes your order on a slip. The kitchen checks it’s on the menu and complete, the manager approves anything unusual, and the dish comes back to the table.",
+            "mapping": [["The waiter writing the slip", "The model writing a JSON tool call"], ["The menu", "The tool list and schemas"], ["The kitchen checking the slip", "Parsing and validation"], ["The manager’s OK", "Your approval for actions"], ["The dish coming back", "The result added to the context"]],
+            "limit": "Where the analogy stops: a waiter rarely invents dishes. A model can confidently write a call to a tool that doesn’t exist, so the app must check every call."
+          }
+        },
+        {
+          "id": "tc-check-1", "renderer": "check", "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-tool-calling-q1", "kind": "check",
+            "question": "When Jarvis checks your calendar, who actually runs the calendar tool?",
+            "options": [
+              { "key": "A", "text": "The model, directly", "misconception": "tc_model_runs_tool" },
+              { "key": "B", "text": "Jarvis’s app, after checking the model’s request", "correct": true },
+              { "key": "C", "text": "Whichever tool the model mentions runs automatically", "misconception": "tc_app_trusts_model" }
+            ],
+            "explanation": "The model only produces text. The app decides whether to run the tool, runs it, and passes back the result.",
+            "reteach": "Look at the lab’s pipeline: every stage after the model’s text belongs to the app."
+          }
+        },
+        {
+          "id": "tc-check-2", "renderer": "check", "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-tool-calling-q2", "kind": "check",
+            "question": "Which of these tool calls should wait for your approval?",
+            "options": [
+              { "key": "A", "text": "notes.search for “boiler”", "misconception": "tc_read_equals_write" },
+              { "key": "B", "text": "calendar.find_free_slots for Thursday", "misconception": "tc_read_equals_write" },
+              { "key": "C", "text": "reminder.create for Sunday 10:00", "correct": true }
+            ],
+            "explanation": "Reading data changes nothing. Creating a reminder changes something in your world, so it waits for you.",
+            "reteach": "Ask: “If this ran by mistake, would anything be different afterwards?” If yes, it needs approval."
+          }
+        },
+        {
+          "id": "tc-teach", "renderer": "teach-back", "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-tool-calling-teach",
+            "title": "Explain how an AI “uses” a tool",
+            "target_seconds": 60,
+            "prompt": "A friend asks: “Can the AI just do things on my computer now?” Explain in about a minute what really happens when an AI uses a tool.",
+            "placeholder": "Not by itself. The AI writes…",
+            "checklist": ["Said the model only writes a request", "Said the app checks the request", "Said actions need a person’s approval", "Gave an example (calendar, reminder or your own)"],
+            "jargon": ["schema", "MCP", "JSON", "API", "agent"],
+            "targets": ["Use shorter sentences", "Add one everyday example", "Pause after the key idea", "Explain one technical word", "Start with the main point"],
+            "example": "Not by itself. The AI can only write text, so it writes a short request like “check the calendar for Thursday”. The app reads that request, checks it makes sense, and runs the calendar tool. If the request would change something, like sending a message, the app asks you first. Then the result goes back to the AI so it can answer you."
+          }
+        },
+        {
+          "id": "tc-recall", "renderer": "retrieval", "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              { "card_id": "ess-tool-calling-c1", "prompt": "Name the four stages a tool call goes through in the app.", "answer": "Parse the JSON, validate it against the schema, ask for approval if it’s an action, then run it and send the result back." },
+              { "card_id": "ess-tool-calling-c2", "prompt": "What does MCP standardise?", "answer": "How apps discover tools (tools/list) and call them (tools/call), so one tool server works with many AI apps." },
+              { "card_id": "ess-tool-calling-c3", "prompt": "Which tool calls need a person’s approval?", "answer": "Ones that change something: creating, sending, deleting or paying. Read-only lookups usually don’t." }
+            ]
+          }
+        },
+        {
+          "id": "tc-depth", "renderer": "depth", "label": "Go deeper",
+          "params": {
+            "optional": true,
+            "sections": [
+              { "level": "Builder", "title": "What the MCP tools spec adds", "body": "Tools can also declare an outputSchema for their results, report errors with isError so the model can recover, and should have timeouts and audit logs. Read the Tools page and find these four ideas.", "sources": [ { "title": "Model Context Protocol — Tools (spec version 2026-07-28 at time of writing)", "url": "https://modelcontextprotocol.io/specification/latest/server/tools" }, { "title": "Model Context Protocol — Architecture overview", "url": "https://modelcontextprotocol.io/docs/learn/architecture" } ] },
+              { "level": "Mastery", "title": "Design Jarvis’s least-privilege menu", "body": "List the tools Jarvis needs for a morning briefing. Mark each read-only or action, give each the narrowest inputs possible, and say which actions should never be offered at all.", "sources": [ { "title": "What is the Model Context Protocol (MCP)?", "url": "https://modelcontextprotocol.io/docs/getting-started/intro" } ] }
+            ]
+          }
+        },
+        {
+          "id": "tc-transfer", "renderer": "transfer", "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-tool-calling-transfer",
+            "editor": "json",
+            "title": "Write the tool call yourself",
+            "task": "You’re the model. Write the JSON tool call that asks Jarvis for 30 free minutes on Thursday, using calendar.find_free_slots. Use the same shape as the lab: a \"tool\" name and an \"args\" object.",
+            "placeholder": "{\"tool\": \"…\", \"args\": { … }}",
+            "checklist": ["It’s a valid JSON object", "\"tool\" is \"calendar.find_free_slots\"", "\"args\" has exactly day and minutes", "\"minutes\" is a whole number"],
+            "rules": [
+              { "test": "object" },
+              { "test": "equals", "path": "tool", "value": "calendar.find_free_slots" },
+              { "test": "object_keys", "path": "args", "value": ["day", "minutes"] },
+              { "test": "integer", "path": "args.minutes" }
+            ],
+            "solution": "{\"tool\": \"calendar.find_free_slots\", \"args\": {\"day\": \"thursday\", \"minutes\": 30}}",
+            "honesty": "Checked by your browser’s JSON parser. Nothing is sent or run."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,886 @@
+{
+  "pack_id": "essential-ai-builders-2",
+  "revision": 1,
+  "schema": "academy-authored-pack/1",
+  "title": "Essential AI for builders — pair 2 (draft)",
+  "status": "draft — built ahead of Codex agreement at the owner’s request; same renderer contract as pair 1",
+  "authored_by": "Claude (curriculum lane), 4 December 2026",
+  "note": "Fictional Pikachu notes. Embedding positions are illustrative, not computed by a model.",
+  "misconceptions": {
+    "ctx_bigger_is_perfect": "assuming a bigger context window means perfect recall of everything in it",
+    "ctx_model_remembers": "thinking the model remembers past chats by itself, when the app has to send them again",
+    "ctx_reply_free": "forgetting that the model’s reply also takes space in the window",
+    "ret_nearest_is_true": "treating the closest note as the correct one, when it may be outdated or wrong",
+    "ret_keyword_equals_meaning": "expecting keyword search to find notes that say the same thing in different words",
+    "ret_all_in_context": "trying to put every note into the context instead of retrieving the few that matter",
+    "ret_order": "generating an answer before retrieving the evidence"
+  },
+  "lessons": [
+    {
+      "lesson_id": "ess-context-window",
+      "research_ids": [
+        "AI-2.07 Context windows and attention budgets"
+      ],
+      "concept_id": "llm_prompting_context",
+      "sub_concept": "context_window",
+      "related_concepts": [
+        "neural_transformers"
+      ],
+      "depth": "essential",
+      "minutes": 9,
+      "prerequisites": [
+        "w2l1"
+      ],
+      "project": "Pikachu",
+      "title": "What Pikachu can hold in mind",
+      "summary": "A model only sees what fits on its desk for this one request. Learn what takes up the space, what falls off, and how apps keep important facts.",
+      "connects": {
+        "builds_on": "Tokens (w2l1). The context window is counted in tokens.",
+        "leads_to": "Find the note before answering: what to do when knowledge doesn’t fit."
+      },
+      "steps": [
+        {
+          "id": "ctx-puzzle",
+          "renderer": "hook",
+          "label": "Puzzle",
+          "params": {
+            "kicker": "A long chat with Pikachu",
+            "title": "An hour ago you told Pikachu the boiler engineer comes Thursday. Now it has no idea.",
+            "body": [
+              "You’ve been chatting for a while about other things. Pikachu isn’t broken, and nobody deleted anything."
+            ],
+            "question": "What do you think happened?",
+            "reveal": "The fact was still in the chat, but no longer in what the model could see. Every request has a fixed-size desk, and older messages fell off it."
+          }
+        },
+        {
+          "id": "ctx-desk",
+          "renderer": "context-desk",
+          "label": "Fill the desk",
+          "params": {
+            "title": "Fill Pikachu’s desk",
+            "instructions": "This desk holds 1,000 tokens. Add chat turns or retrieved notes and watch the meter. When it overflows, the app’s rule decides what falls off. Then try summarising.",
+            "window": 1000,
+            "blocks": [
+              {
+                "id": "sys",
+                "kind": "system",
+                "label": "Pikachu’s instructions",
+                "tokens": 150
+              },
+              {
+                "id": "tools",
+                "kind": "tools",
+                "label": "Tool descriptions",
+                "tokens": 200
+              },
+              {
+                "id": "h1",
+                "kind": "history",
+                "label": "Chat turn: boiler",
+                "tokens": 150,
+                "key": "the boiler engineer comes Thursday",
+                "removable": true
+              },
+              {
+                "id": "h2",
+                "kind": "history",
+                "label": "Chat turn: gym plan",
+                "tokens": 150,
+                "removable": true
+              },
+              {
+                "id": "h3",
+                "kind": "history",
+                "label": "Chat turn: Unity bug",
+                "tokens": 150,
+                "removable": true
+              },
+              {
+                "id": "reply",
+                "kind": "reply",
+                "label": "Space kept for the reply",
+                "tokens": 150
+              }
+            ],
+            "kinds": [
+              {
+                "id": "system",
+                "label": "Instructions"
+              },
+              {
+                "id": "tools",
+                "label": "Tools"
+              },
+              {
+                "id": "history",
+                "label": "Chat history"
+              },
+              {
+                "id": "notes",
+                "label": "Retrieved notes"
+              },
+              {
+                "id": "reply",
+                "label": "Reply space"
+              }
+            ],
+            "add_turn": {
+              "label": "New chat turn",
+              "tokens": 150
+            },
+            "add_note": {
+              "label": "Retrieved note",
+              "tokens": 200
+            },
+            "summary_tokens": 80,
+            "policy": "This app’s rule: when the desk is full, the oldest chat turn is dropped first. Other apps may summarise, refuse the request or use a different rule.",
+            "summary_lesson": "Summarising older chat into a short stored note keeps the key fact on the desk for far fewer tokens. Real apps do something similar with memory.",
+            "honesty": "A teaching model with round numbers. Real windows are much larger (often hundreds of thousands of tokens), and apps differ in what they drop."
+          }
+        },
+        {
+          "id": "ctx-name",
+          "renderer": "explain",
+          "label": "The idea",
+          "params": {
+            "title": "The context window is everything the model reads in one request",
+            "points": [
+              {
+                "head": "Counted in tokens",
+                "text": "Instructions, tool descriptions, chat history, retrieved notes and the reply all share one budget."
+              },
+              {
+                "head": "No memory between requests",
+                "text": "The model keeps nothing between requests. The app decides what to send again each time."
+              },
+              {
+                "head": "Something has to give",
+                "text": "When the budget is full, the app drops, summarises or retrieves only what matters. That choice is a design decision, not magic."
+              }
+            ],
+            "takeaway": "If it isn’t on the desk for this request, the model can’t use it."
+          }
+        },
+        {
+          "id": "ctx-analogy",
+          "renderer": "analogy",
+          "label": "Analogy",
+          "params": {
+            "title": "A desk, not a filing cabinet",
+            "body": "You can only work with the papers on your desk. Everything else is in a cabinet across the room, useful only if someone fetches it and puts it on the desk.",
+            "mapping": [
+              [
+                "Papers on the desk",
+                "Tokens in the context window"
+              ],
+              [
+                "Desk size",
+                "The window limit"
+              ],
+              [
+                "The filing cabinet",
+                "Stored notes and chat history"
+              ],
+              [
+                "Someone fetching a file",
+                "Retrieval (next lesson)"
+              ]
+            ],
+            "limit": "Where the analogy stops: you can glance across the room. A model sees nothing outside the desk, and it doesn’t know the cabinet exists unless the app says so."
+          }
+        },
+        {
+          "id": "ctx-predict",
+          "renderer": "check",
+          "label": "Predict",
+          "params": {
+            "exercise_id": "ess-context-window-predict",
+            "kind": "prediction",
+            "question": "A 1,000-token window holds 300 tokens of instructions and tools and 650 tokens of chat. You ask a 100-token question. What happens?",
+            "options": [
+              {
+                "key": "A",
+                "text": "It fits: the question is only 100 tokens",
+                "misconception": "ctx_reply_free"
+              },
+              {
+                "key": "B",
+                "text": "Something must be dropped or summarised, or the request fails, because it’s already over and the reply needs room too",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "The model remembers the older chat anyway",
+                "misconception": "ctx_model_remembers"
+              }
+            ],
+            "explanation": "300 + 650 + 100 = 1,050, already over 1,000, and the reply needs space too. The app has to drop or summarise something, or the request fails.",
+            "reteach": "Add it up like a shopping basket with a weight limit: every item counts, including the bag you need for the reply. If the total is over, something comes out.",
+            "hints": [
+              "Add the three numbers.",
+              "Does the answer need space too?"
+            ]
+          }
+        },
+        {
+          "id": "ctx-check",
+          "renderer": "check",
+          "label": "Check",
+          "params": {
+            "exercise_id": "ess-context-window-q1",
+            "kind": "check",
+            "question": "Pikachu’s window is now huge. A key fact sits in the middle of a very long context. Could the answer still miss it?",
+            "options": [
+              {
+                "key": "A",
+                "text": "No. If it fits in the window, the model will always use it",
+                "misconception": "ctx_bigger_is_perfect"
+              },
+              {
+                "key": "B",
+                "text": "Yes. Studies of tested models found facts in the middle of long contexts were used less reliably than those at the start or end",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "Only if the model remembers it from an earlier chat",
+                "misconception": "ctx_model_remembers"
+              }
+            ],
+            "explanation": "Fitting isn’t the same as being used well. Researchers observed this “lost in the middle” effect in the models they tested; it varies by model, so keep key facts short and easy to find.",
+            "reteach": "A huge desk covered in papers is still hard to work from. Putting the important page on top helps, even when everything fits.",
+            "hints": [
+              "Is a bigger desk always a tidier desk?"
+            ]
+          }
+        },
+        {
+          "id": "ctx-teach",
+          "renderer": "teach-back",
+          "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-context-window-teach",
+            "title": "Explain why Pikachu “forgot”",
+            "target_seconds": 60,
+            "prompt": "A friend says: “Your AI forgot what I told it an hour ago. Isn’t it broken?” Explain in about a minute. Type it, or say it out loud with the timer.",
+            "placeholder": "It isn’t broken. Each time…",
+            "checklist": [
+              "Said the model only sees what’s sent in this request",
+              "Mentioned the limit is counted in tokens",
+              "Gave the boiler example (or your own)",
+              "Said how an app can keep important facts"
+            ],
+            "jargon": [
+              "context window",
+              "token",
+              "truncate",
+              "LLM",
+              "prompt"
+            ],
+            "targets": [
+              "Use shorter sentences",
+              "Add one everyday example",
+              "Pause after the key idea",
+              "Explain one technical word",
+              "Start with the main point"
+            ],
+            "example": "It isn’t broken. Each time you send a message, the app sends the model a bundle of text: instructions, recent chat and your question. That bundle has a size limit, counted in tokens. In a long chat, the oldest messages get dropped to make room, so the fact about the boiler engineer fell off. Good apps summarise older chat into short notes, or fetch the right note when you ask, so important facts stay in view."
+          }
+        },
+        {
+          "id": "ctx-recall",
+          "renderer": "retrieval",
+          "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              {
+                "card_id": "ess-context-window-c1",
+                "prompt": "Name four things that share the context window.",
+                "answer": "Instructions, tool descriptions, chat history, retrieved notes, and the space for the reply (any four)."
+              },
+              {
+                "card_id": "ess-context-window-c2",
+                "prompt": "Does the model remember earlier chats by itself?",
+                "answer": "No. The app has to send them again, or a summary, or retrieve them."
+              },
+              {
+                "card_id": "ess-context-window-c3",
+                "prompt": "Why can a fact be missed even when it fits?",
+                "answer": "Models tested in research used facts in the middle of long contexts less reliably. Fitting isn’t the same as being used."
+              }
+            ]
+          }
+        },
+        {
+          "id": "ctx-transfer",
+          "renderer": "transfer",
+          "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-context-window-transfer",
+            "title": "Budget Pikachu’s morning briefing",
+            "task": "Pikachu has 2,000 tokens for your morning briefing. List the blocks you’d include (for example instructions, calendar, weather, top news, reminders, reply space), give each a token budget, and say what gets summarised or dropped first if it doesn’t fit.",
+            "placeholder": "Instructions: …\nCalendar: …\n…\nIf it overflows, first …",
+            "checklist": [
+              "My budgets add up to 2,000 or less",
+              "I left space for the reply",
+              "I said what gets summarised or dropped first",
+              "The most important facts are near the top"
+            ],
+            "solution": "Instructions 200 · Today’s calendar 300 · Reminders due today 200 · Weather 100 · Top 3 news items 500 · Reply space 500 → 1,800, with 200 spare.\nIf it overflows: shorten the news to 2 items first, then summarise reminders into one line. Calendar and reminders stay at the top.",
+            "honesty": "Your answer stays on this device."
+          }
+        }
+      ]
+    },
+    {
+      "lesson_id": "ess-retrieval-first",
+      "research_ids": [
+        "AI-2.04 Embeddings",
+        "AI-3.0x RAG fundamentals"
+      ],
+      "concept_id": "apis_databases_rag",
+      "sub_concept": "embeddings_retrieval",
+      "related_concepts": [
+        "llm_prompting_context"
+      ],
+      "depth": "essential",
+      "minutes": 13,
+      "prerequisites": [
+        "ess-context-window"
+      ],
+      "project": "Pikachu",
+      "title": "Find the note before answering",
+      "summary": "Pikachu can’t fit all your notes on the desk. It finds the few that match your question by meaning, puts them in the context, and only then answers.",
+      "connects": {
+        "builds_on": "What Pikachu can hold in mind (not everything fits) and Embeddings (w2l2).",
+        "leads_to": "RAG pipelines (w3l1), then memory and tool calling."
+      },
+      "steps": [
+        {
+          "id": "ret-puzzle",
+          "renderer": "hook",
+          "label": "Puzzle",
+          "params": {
+            "kicker": "2,000 notes, one small desk",
+            "title": "You ask: “When is the boiler engineer coming?”",
+            "body": [
+              "Pikachu has 2,000 notes. Only a handful fit on the desk with your question."
+            ],
+            "cards": [
+              "Heating repair visit moved to Thursday 10am",
+              "Boiler pressure dropped again",
+              "Engineer visit on Tuesday",
+              "Call Mum on Sunday"
+            ],
+            "question": "Which notes should go on the desk, and how would a computer find them?",
+            "reveal": "The first one answers it, yet it never says “boiler” or “engineer”. Searching by exact words would miss it. Searching by meaning finds it."
+          }
+        },
+        {
+          "id": "ret-map",
+          "renderer": "similarity-map",
+          "label": "Search the notes",
+          "params": {
+            "title": "Search by meaning, then by keywords",
+            "instructions": "Pick a question. Notes that mean similar things sit close together. Compare the top 3 by meaning with the top 3 by exact keywords.",
+            "honesty": "Positions are illustrative, chosen to show the idea. A real system computes embeddings with a model and compares hundreds of numbers, not two.",
+            "notes": [
+              {
+                "id": "n1",
+                "short": "Repair visit Thu",
+                "text": "3 Dec · Heating repair visit moved to Thursday 10am",
+                "x": 0.78,
+                "y": 0.3
+              },
+              {
+                "id": "n2",
+                "short": "Boiler pressure",
+                "text": "Boiler pressure dropped again, top up to 1.5 bar",
+                "x": 0.66,
+                "y": 0.18
+              },
+              {
+                "id": "n3",
+                "short": "New valve",
+                "text": "Landlord says the engineer will bring a new valve",
+                "x": 0.88,
+                "y": 0.44
+              },
+              {
+                "id": "n12",
+                "short": "Visit Tue (old)",
+                "text": "28 Nov · Engineer visit on Tuesday",
+                "x": 0.73,
+                "y": 0.37
+              },
+              {
+                "id": "n4",
+                "short": "Rent",
+                "text": "Pay rent by the 1st",
+                "x": 0.62,
+                "y": 0.62
+              },
+              {
+                "id": "n5",
+                "short": "Mum’s birthday",
+                "text": "Mum’s birthday on 18 December, book dinner",
+                "x": 0.2,
+                "y": 0.78
+              },
+              {
+                "id": "n6",
+                "short": "Call Mum",
+                "text": "Call Mum on Sunday evening",
+                "x": 0.12,
+                "y": 0.66
+              },
+              {
+                "id": "n7",
+                "short": "Gym plan",
+                "text": "Gym: legs on Monday, upper body Wednesday",
+                "x": 0.3,
+                "y": 0.18
+              },
+              {
+                "id": "n8",
+                "short": "Sleep",
+                "text": "Sleep target 11pm on weekdays",
+                "x": 0.4,
+                "y": 0.1
+              },
+              {
+                "id": "n9",
+                "short": "Camera jitter",
+                "text": "Unity: fix camera jitter in the Meverse scene",
+                "x": 0.1,
+                "y": 0.34
+              },
+              {
+                "id": "n10",
+                "short": "Paper trading",
+                "text": "Trading Lab: paper-trade only until the backtest passes",
+                "x": 0.52,
+                "y": 0.88
+              },
+              {
+                "id": "n11",
+                "short": "Private notes",
+                "text": "Jarvis: route private notes to the local model",
+                "x": 0.44,
+                "y": 0.48
+              }
+            ],
+            "queries": [
+              {
+                "id": "q1",
+                "text": "When is the boiler engineer coming?",
+                "x": 0.77,
+                "y": 0.33,
+                "keywords": [
+                  "boiler",
+                  "engineer",
+                  "coming"
+                ],
+                "answer": "n1"
+              },
+              {
+                "id": "q2",
+                "text": "What do I need to do for Mum?",
+                "x": 0.17,
+                "y": 0.72,
+                "keywords": [
+                  "mum",
+                  "need",
+                  "do"
+                ],
+                "answer": "n5"
+              },
+              {
+                "id": "q3",
+                "text": "How should Jarvis handle private notes?",
+                "x": 0.45,
+                "y": 0.45,
+                "keywords": [
+                  "jarvis",
+                  "private",
+                  "notes"
+                ],
+                "answer": "n11"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ret-name",
+          "renderer": "explain",
+          "label": "The idea",
+          "params": {
+            "title": "Retrieve, then add to the context, then answer",
+            "points": [
+              {
+                "head": "Embeddings",
+                "text": "A model turns each note into a list of numbers. Notes with similar meanings get similar numbers, so they sit close together."
+              },
+              {
+                "head": "Retrieve",
+                "text": "Turn the question into numbers too, and pick the few closest notes."
+              },
+              {
+                "head": "Augment, then generate",
+                "text": "Put those notes on the desk with the question. Only then does the model write its answer, ideally citing the notes."
+              }
+            ],
+            "takeaway": "Retrieve → augment → generate. That order is RAG: retrieval-augmented generation."
+          }
+        },
+        {
+          "id": "ret-analogy",
+          "renderer": "analogy",
+          "label": "Analogy",
+          "params": {
+            "title": "A librarian who shelves by meaning",
+            "body": "Ask a good librarian for “something about fixing heating” and they’ll bring the plumbing manual, even though you never said “plumbing”. They shelve and search by what books are about, not how titles are spelled.",
+            "mapping": [
+              [
+                "Shelving by topic",
+                "Embedding notes by meaning"
+              ],
+              [
+                "Your request",
+                "The question’s embedding"
+              ],
+              [
+                "Books brought to your desk",
+                "Retrieved notes in the context"
+              ],
+              [
+                "You read, then answer",
+                "The model generates from them"
+              ]
+            ],
+            "limit": "Where the analogy stops: “close in meaning” is learned from training data and can be wrong, and the nearest note isn’t necessarily true or up to date."
+          }
+        },
+        {
+          "id": "ret-order",
+          "renderer": "check",
+          "label": "Predict",
+          "params": {
+            "exercise_id": "ess-retrieval-first-predict",
+            "kind": "prediction",
+            "question": "Which order does a RAG system follow?",
+            "options": [
+              {
+                "key": "A",
+                "text": "Generate an answer, then retrieve notes to check it",
+                "misconception": "ret_order"
+              },
+              {
+                "key": "B",
+                "text": "Retrieve the closest notes, add them to the context, then generate",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "Put every note in the context, then generate",
+                "misconception": "ret_all_in_context"
+              }
+            ],
+            "explanation": "Evidence first. Retrieval picks the few relevant notes, they go on the desk, and the model answers from them.",
+            "reteach": "Think of an open-book exam with a small desk: first find the right pages, put them on the desk, then write the answer. Writing first means writing from memory.",
+            "hints": [
+              "What would the model write from, if it answered first?"
+            ]
+          }
+        },
+        {
+          "id": "ret-trace",
+          "renderer": "code-trace",
+          "label": "Read the code",
+          "params": {
+            "title": "How “close” is measured",
+            "intro": "Cosine similarity compares the direction of two lists of numbers: 1 means the same direction. Predict the printed value.",
+            "language": "python",
+            "code": [
+              "def cosine(a, b):",
+              "    dot = sum(x * y for x, y in zip(a, b))",
+              "    size_a = sum(x * x for x in a) ** 0.5",
+              "    size_b = sum(y * y for y in b) ** 0.5",
+              "    return dot / (size_a * size_b)",
+              "",
+              "question = [1, 0, 1]",
+              "note = [1, 1, 1]",
+              "print(round(cosine(question, note), 2))"
+            ],
+            "input_label": "Tiny 3-number embeddings, made up for the exercise.",
+            "question": "What does it print?",
+            "options": [
+              "0.67",
+              "0.82",
+              "1.0",
+              "2"
+            ],
+            "answer": "0.82",
+            "trace": [
+              {
+                "line": 7,
+                "note": "Two short lists of numbers stand in for embeddings.",
+                "vars": {
+                  "question": "[1, 0, 1]",
+                  "note": "[1, 1, 1]"
+                }
+              },
+              {
+                "line": 2,
+                "note": "Multiply matching positions and add: 1×1 + 0×1 + 1×1.",
+                "vars": {
+                  "dot": "2"
+                }
+              },
+              {
+                "line": 3,
+                "note": "Length of question: square root of 1 + 0 + 1.",
+                "vars": {
+                  "size_a": "1.414…"
+                }
+              },
+              {
+                "line": 4,
+                "note": "Length of note: square root of 1 + 1 + 1.",
+                "vars": {
+                  "size_b": "1.732…"
+                }
+              },
+              {
+                "line": 5,
+                "note": "2 ÷ (1.414 × 1.732) = 2 ÷ 2.449.",
+                "vars": {
+                  "returns": "0.8165…"
+                }
+              },
+              {
+                "line": 9,
+                "note": "Rounded to two places.",
+                "vars": {
+                  "output": "0.82"
+                }
+              }
+            ],
+            "after": "Retrieval scores every note this way and keeps the top few. Real embeddings have hundreds of numbers, but the calculation is the same.",
+            "honesty": "Traced step by step for learning. This is not live Python; real code runs arrive with Codex’s secure runner."
+          }
+        },
+        {
+          "id": "ret-project",
+          "renderer": "project",
+          "label": "In your projects",
+          "params": {
+            "project": "Pikachu",
+            "title": "Where you’ll meet this",
+            "body": "Pikachu’s memory works best as retrieval: notes are stored outside the model, and the closest ones are fetched for each question. Answers should say which notes they used, so you can check them.",
+            "snapshot_label": "Fictional retrieval log, inspired by Pikachu",
+            "snapshot": [
+              "Q: When is the boiler engineer coming?",
+              "Retrieved: n1 (3 Dec, 94% close), n12 (28 Nov, 89%), n3 (69%)",
+              "Answer: Thursday 10am — from the 3 Dec note, which replaces the 28 Nov one."
+            ],
+            "question": "Notice the answer explains why it picked the newer note. Would yours?"
+          }
+        },
+        {
+          "id": "ret-check-1",
+          "renderer": "check",
+          "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-retrieval-first-q1",
+            "kind": "check",
+            "question": "Retrieval returns two close notes: “Engineer visit on Tuesday” (28 Nov) and “Heating repair visit moved to Thursday” (3 Dec). What should a good system do?",
+            "options": [
+              {
+                "key": "A",
+                "text": "Trust the closest note, because closest means correct",
+                "misconception": "ret_nearest_is_true"
+              },
+              {
+                "key": "B",
+                "text": "Prefer the newer note, say which notes it used, and let you check",
+                "correct": true
+              },
+              {
+                "key": "C",
+                "text": "Nothing special: the model always knows which note is newer",
+                "misconception": "ret_nearest_is_true"
+              }
+            ],
+            "explanation": "Similarity finds related notes, not true ones. Dates and sources have to be given to the model and shown to you.",
+            "reteach": "Retrieval is a search, not a judge. It brings likely pages; deciding which is current needs the dates, and you should be able to see them.",
+            "hints": [
+              "Which note has the later date?"
+            ]
+          }
+        },
+        {
+          "id": "ret-check-2",
+          "renderer": "check",
+          "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-retrieval-first-q2",
+            "kind": "check",
+            "question": "Why not simply put all 2,000 notes into the context?",
+            "options": [
+              {
+                "key": "A",
+                "text": "It wouldn’t fit or would cost a lot, and the key fact would be buried among irrelevant notes",
+                "correct": true
+              },
+              {
+                "key": "B",
+                "text": "Models can’t read notes",
+                "misconception": "ret_all_in_context"
+              },
+              {
+                "key": "C",
+                "text": "There’s no downside, it’s just slower",
+                "misconception": "ret_all_in_context"
+              }
+            ],
+            "explanation": "The desk is limited, tokens cost time and money, and a fact buried in a huge context can be used less reliably, exactly what you saw in the last lesson.",
+            "reteach": "Bringing the whole library to your desk doesn’t help you answer faster. Bringing the three right books does.",
+            "hints": [
+              "Remember the desk from the last lesson."
+            ]
+          }
+        },
+        {
+          "id": "ret-teach",
+          "renderer": "teach-back",
+          "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-retrieval-first-teach",
+            "title": "Explain RAG with the boiler example",
+            "target_seconds": 60,
+            "prompt": "A friend asks how Pikachu can answer questions about your notes when it can’t read them all at once. Explain in about a minute.",
+            "placeholder": "Pikachu first finds…",
+            "checklist": [
+              "Said it finds the few most relevant notes first",
+              "Said “by meaning, not exact words”",
+              "Said the notes go into the context before answering",
+              "Mentioned one way it can go wrong"
+            ],
+            "jargon": [
+              "embedding",
+              "vector",
+              "RAG",
+              "retrieval",
+              "cosine",
+              "context"
+            ],
+            "targets": [
+              "Use shorter sentences",
+              "Add one everyday example",
+              "Pause after the key idea",
+              "Explain one technical word",
+              "Start with the main point"
+            ],
+            "example": "Pikachu can’t read all my notes at once, so it searches first. Each note is stored with a kind of meaning fingerprint, and my question gets one too. It picks the few notes whose meaning is closest, even if they use different words, like “heating repair” for “boiler engineer”. It puts those on its desk with my question and then answers, saying which notes it used. It can still go wrong if an old note is close too, so dates matter."
+          }
+        },
+        {
+          "id": "ret-recall",
+          "renderer": "retrieval",
+          "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              {
+                "card_id": "ess-retrieval-first-c1",
+                "prompt": "What is an embedding, in one sentence?",
+                "answer": "A list of numbers representing meaning, so similar texts get similar numbers and sit close together."
+              },
+              {
+                "card_id": "ess-retrieval-first-c2",
+                "prompt": "The three RAG stages, in order.",
+                "answer": "Retrieve, augment (add to the context), generate."
+              },
+              {
+                "card_id": "ess-retrieval-first-c3",
+                "prompt": "One way retrieval can mislead.",
+                "answer": "The closest note can be outdated or wrong, so dates and sources must be checked."
+              }
+            ]
+          }
+        },
+        {
+          "id": "ret-depth",
+          "renderer": "depth",
+          "label": "Go deeper",
+          "params": {
+            "optional": true,
+            "sections": [
+              {
+                "level": "Builder",
+                "title": "Chunking: how big is a note?",
+                "body": "Long documents are split into chunks before embedding. Chunks too big blur the meaning; too small lose context. Try splitting one of your project notes into three chunks and predicting which one a question would retrieve."
+              },
+              {
+                "level": "Mastery",
+                "title": "Hybrid search and the original RAG paper",
+                "body": "Production systems often combine keyword search (good for names and codes) with embedding search (good for meaning), then rerank. RAG was introduced for knowledge-intensive tasks by Lewis et al. in 2020.",
+                "sources": [
+                  {
+                    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (arXiv 2005.11401)",
+                    "url": "https://arxiv.org/abs/2005.11401"
+                  },
+                  {
+                    "title": "Lost in the Middle: How Language Models Use Long Contexts (arXiv 2307.03172)",
+                    "url": "https://arxiv.org/abs/2307.03172"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ret-video",
+          "renderer": "video",
+          "label": "Watch",
+          "params": {
+            "title": "Transformers, the tech behind LLMs | Deep Learning Chapter 5",
+            "educator": "3Blue1Brown (Grant Sanderson)",
+            "url": "https://www.youtube.com/watch?v=wjZofJX0v4M&t=747s",
+            "duration": "27:14",
+            "segment": "12:27–20:22 · “Word embeddings” and “Embeddings beyond words” (from the creator’s chapter list)",
+            "why": "The clearest visual explanation of why meanings become directions in a space of numbers.",
+            "takeaway": "Closeness and direction in embedding space carry meaning, which is exactly what retrieval relies on.",
+            "reading": {
+              "title": "Anthropic — Building effective agents (augmented LLM: retrieval, tools, memory)",
+              "url": "https://www.anthropic.com/research/building-effective-agents"
+            },
+            "verified": "Title, channel, 27:14 duration and chapter times checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        },
+        {
+          "id": "ret-transfer",
+          "renderer": "transfer",
+          "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-retrieval-first-transfer",
+            "title": "Predict retrieval on your own notes",
+            "task": "Write five short notes about one of your projects (Jarvis, Meverse, Trading Lab…) and two questions. For each question, predict which notes retrieval should return by meaning, and name one note keyword search would miss.",
+            "placeholder": "Notes:\n1. …\n\nQuestion A: … → notes …\nKeyword search would miss …",
+            "checklist": [
+              "Five notes, at least one saying the same thing in different words",
+              "Two questions with predicted notes",
+              "One keyword-search miss explained",
+              "One outdated or misleading note spotted"
+            ],
+            "solution": "Notes: 1. Meverse scene stutters when the camera turns fast. 2. Fix: smooth camera rotation with interpolation. 3. Unity build size 1.2 GB. 4. Old: jitter caused by physics step (disproved 1 Dec). 5. Test on Quest after each change.\nQuestion A: “Why does the view shake?” → by meaning 1, 2, 4. Keyword search misses note 1 (it says “stutters”, not “shake”). Note 4 is close but outdated, so check its date.",
+            "honesty": "Your answer stays on this device."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -95,7 +95,7 @@
     }
     return {state, deferred};
   }
-  const api = Object.freeze({create, append, merge, replay, validate, canonical, clone, validRoute});
+  const api = Object.freeze({create, append, merge, replay, validate, canonical, clone, validRoute, order});
   root.PikachuAcademyJournal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(globalThis);

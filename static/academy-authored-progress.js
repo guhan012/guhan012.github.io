@@ -1,17 +1,22 @@
 'use strict';
 
 (function (root) {
-  const packId = 'essential-ai-builders';
-  const revision = 1;
-  const size = 47928;
-  const sha256 = '772cf9212f1ac56efd348ca04288b58aab3f9e478e599f1c5488f56f616c63df';
-  const path = '/static/academy-pack-essential-v1.json';
   const route = '/authored/activity';
-  let catalogue;
-  let lessons;
+  const pins = new Map([
+    ['/static/academy-pack-essential-v1.json', [47928, '772cf9212f1ac56efd348ca04288b58aab3f9e478e599f1c5488f56f616c63df']],
+    ['/static/academy-pack-essential-2-draft.json', [37707, '8d37d42a230630121fa20baa970b6cc275f44a76a2054517175e2d2aa39ab718']],
+    ['/static/academy-pack-essential-3-draft.json', [31204, 'e2d7cbc37835da4713ae591b9f8c20b333ae77593f29de30e0139a96f147d34a']],
+    ['/static/academy-pack-essential-4-draft.json', [32737, 'a1d1353574047c13a6666673612f13d42e1536542ee5fe76d75fd249041d20f3']],
+    ['/static/academy-pack-essential-5-draft.json', [31822, 'd31d474d1596ccfa79ccf8507a3d9f3f1db30550dc90db9941df04af72b187e2']],
+    ['/static/academy-pack-essential-6-draft.json', [32144, '464810fff10ec735c838bdd7fceb6ec8f0a49653ff1ee1db9c86e9bab68aef08']],
+  ]);
+  const packs = new Map();
+  const lessons = new Map();
 
-  async function prepare(response) {
-    if (!response?.ok || !response.body) throw new Error('The reviewed lessons are unavailable');
+  async function prepare(path, response) {
+    const pin = pins.get(path);
+    if (!pin || !response?.ok || !response.body) throw new Error('The reviewed lessons are unavailable');
+    const [size, sha256] = pin;
     const bytes = new Uint8Array(size);
     const reader = response.body.getReader();
     let length = 0;
@@ -35,18 +40,20 @@
       throw new Error('The reviewed lesson pack has changed');
     }
     const pack = JSON.parse(new TextDecoder().decode(bytes));
-    // Keep the scoring key separate from the renderer's mutable view.
-    lessons = new Map(structuredClone(pack.lessons).map(lesson => [lesson.lesson_id, lesson.steps]));
-    catalogue = pack.lessons.map(lesson => ({id: lesson.lesson_id, title: lesson.title, minutes: lesson.minutes}));
-    return pack;
+    if (pack.lessons.some(lesson => lessons.has(lesson.lesson_id) && lessons.get(lesson.lesson_id).path !== path)) {
+      throw new Error('The two lesson packs use the same lesson identifier');
+    }
+    packs.set(path, pack);
+    for (const lesson of pack.lessons) lessons.set(lesson.lesson_id, {path, lesson});
   }
 
   function accepts(lessonId, requestedPack, requestedRevision) {
-    return requestedPack === packId && requestedRevision === revision && Boolean(lessons?.has(lessonId));
+    const pack = packs.get(lessons.get(lessonId)?.path);
+    return Boolean(pack && requestedPack === pack.pack_id && requestedRevision === pack.revision);
   }
 
   function validated(lessonId, operation) {
-    const steps = lessons?.get(lessonId);
+    const steps = lessons.get(lessonId)?.lesson.steps;
     if (!steps || !operation || Object.getPrototypeOf(operation) !== Object.prototype) return null;
     const count = Object.keys(operation).length;
     const {type} = operation;
@@ -92,8 +99,8 @@
 
   function project(journal, lessonId) {
     const record = empty();
-    for (const event of journal?.events || []) {
-      if (event.path !== route || event.body.lesson_id !== lessonId) continue;
+    const relevant = (journal?.events || []).filter(event => event.path === route && event.body.lesson_id === lessonId);
+    for (const event of relevant.sort(root.PikachuAcademyJournal.order)) {
       if (!acceptsEvent(event.body)) throw new Error('The recorded lesson activity requires a newer Academy.');
       reduce(record, validated(lessonId, event.body.operation), event.at);
     }
@@ -116,6 +123,16 @@
     return {saved: true, unchanged, ...(type === 'answer' ? {correct: activity.correct} : {})};
   }
 
+  const paths = Object.freeze([...pins.keys()]);
+  function catalogue() {
+    return paths.flatMap(path => (packs.get(path)?.lessons || []).map(lesson =>
+      ({id: lesson.lesson_id, title: lesson.title, minutes: lesson.minutes, path})));
+  }
+  function packFor(lessonId) {
+    const pack = packs.get(lessons.get(lessonId)?.path);
+    return pack ? structuredClone(pack) : null;
+  }
+
   root.PikachuAcademyAuthoredProgress = Object.freeze({prepare, accepts, acceptsEvent, project, receipt,
-    packId, revision, path, route, catalogue: () => structuredClone(catalogue || [])});
+    paths, route, catalogue, packFor});
 })(globalThis);

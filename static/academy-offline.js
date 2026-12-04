@@ -9,7 +9,6 @@
   const ELECTIVES = globalThis.PikachuAcademyElectives;
   const AUTHORED = globalThis.PikachuAcademyAuthoredProgress;
   const AUTHORED_ROUTE = '/authored/activity';
-  let authoredPack;
   const electiveIds = Array.isArray(ELECTIVES?.entries) ? ELECTIVES.entries.map(entry => entry.id) : [];
   const ASSET_PATHS = [
     '/static/academy-pwa.html',
@@ -1596,11 +1595,9 @@
     }
     pack = loadedPack;
     lessonIndex = allLessons();
-    if (AUTHORED) {
-      try {
-        authoredPack = await AUTHORED.prepare(await fetch(AUTHORED.path, {cache: 'no-store'}));
-      } catch (_) { /* The existing curriculum remains available. */ }
-    }
+    await Promise.allSettled((AUTHORED?.paths || []).map(async path => {
+      await AUTHORED.prepare(path, await fetch(path, {cache: 'no-store'}));
+    }));
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite');
       tx.objectStore(STORE).put(pack, 'curriculum');
@@ -1616,7 +1613,7 @@
     ready,
     request,
     authoredProgress,
-    get authoredPack() { return authoredPack ? structuredClone(authoredPack) : null; },
+    authoredPackFor: lessonId => AUTHORED?.packFor(lessonId) || null,
     authoredCatalogue: () => AUTHORED?.catalogue() || [],
     get lessonCount() {
       return pack ? allLessons().length : 0;

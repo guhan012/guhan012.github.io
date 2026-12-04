@@ -1,0 +1,405 @@
+{
+  "pack_id": "essential-ai-builders-4",
+  "revision": 1,
+  "schema": "academy-authored-pack/1",
+  "title": "Essential AI for builders — pair 4 (draft)",
+  "status": "draft — built ahead of Codex integration at the owner’s request; same renderer contract as pairs 1–3",
+  "authored_by": "Claude (curriculum lane), 4 December 2026",
+  "note": "Fictional Jarvis router test cases and fictional Pikachu notes. Router outputs are a fixed fixture, not a real model.",
+  "misconceptions": {
+    "eval_tuned_score_is_real": "Trusts a score measured on examples the system was tuned on",
+    "eval_few_cases_enough": "Thinks a handful of test cases is enough to compare versions",
+    "eval_typical_only": "Tests only typical cases and skips edge cases",
+    "gr_confident_means_true": "Takes a fluent, confident answer as evidence it is true",
+    "gr_retrieval_guarantees_truth": "Thinks giving the model notes guarantees it only says what they say",
+    "gr_vague_is_safe": "Thinks making an unsupported claim vaguer makes it acceptable"
+  },
+  "lessons": [
+    {
+      "lesson_id": "ess-evaluation",
+      "research_ids": ["AI-1.05 Datasets, test sets and evaluation"],
+      "concept_id": "ai_ml",
+      "sub_concept": "evaluation",
+      "related_concepts": ["agents_automation"],
+      "depth": "essential",
+      "minutes": 10,
+      "prerequisites": ["ess-training-inference", "ess-model-routing"],
+      "project": "Jarvis",
+      "title": "Did Jarvis’s router really get better?",
+      "summary": "A score means little until you know what it was tested on. Compare two versions of Jarvis’s router on fair tests, leaked tests and too-small tests.",
+      "connects": {
+        "builds_on": "Learning once, answering many times (held-out examples) and How Jarvis chooses a model.",
+        "leads_to": "Training and loss (w1l4): how training uses a score to improve."
+      },
+      "steps": [
+        {
+          "id": "ev-hook", "renderer": "hook", "label": "Puzzle",
+          "params": {
+            "kicker": "A new router for Jarvis",
+            "title": "Your new router scored 100% on your test. Should Jarvis switch to it?",
+            "body": ["Version 2 routed all six of your test tasks correctly. Version 1 only got three right."],
+            "question": "What would you want to know before switching?",
+            "reveal": "Which tasks it was tested on. Those six were the tasks you tweaked version 2 on. On tasks it has never seen, version 1 is actually better, as you’re about to find out."
+          }
+        },
+        {
+          "id": "ev-explain", "renderer": "explain", "label": "The idea",
+          "params": {
+            "title": "A fair test uses tasks the system never practised on",
+            "points": [
+              { "head": "Decide what “good” means first", "text": "For a router: did each task go to the right model? Write the right answer for every test case before you look at the results." },
+              { "head": "Keep the test set apart", "text": "If you tweak a system on some examples, scoring it on those same examples flatters it. Test on cases it has never seen." },
+              { "head": "Enough cases, including awkward ones", "text": "Three cases can’t separate two versions. Use many cases that look like real use, plus edge cases where mistakes hurt most." },
+              { "head": "Let code do the marking", "text": "When the right answer is exact, like a route name, a program can mark hundreds of cases in a second, so you can run the test after every change." }
+            ],
+            "takeaway": "A score is only as trustworthy as the test set behind it."
+          }
+        },
+        {
+          "id": "ev-predict", "renderer": "check", "label": "Predict",
+          "params": {
+            "exercise_id": "ess-evaluation-predict", "kind": "prediction",
+            "question": "Version 2 gets 6 of 6 on the tasks you tuned it on; version 1 gets 3 of 6. On 10 new tasks neither has seen, which will do better?",
+            "options": [
+              { "key": "A", "text": "Version 2, clearly: it scored 100%", "misconception": "eval_tuned_score_is_real" },
+              { "key": "B", "text": "Can’t tell yet: the tuned tasks don’t show how either does on new ones", "correct": true },
+              { "key": "C", "text": "They’ll tie, because they both route the same kinds of task", "misconception": "eval_few_cases_enough" }
+            ],
+            "hints": ["Has version 2 seen those six tasks before?"],
+            "explanation": "Scores on tasks a system was tuned on say little about new tasks. Only a fair test on unseen tasks can answer this. Run it in the next step.",
+            "reteach": "In the training lab, the sorter got 8 of 8 training messages right but only 1 of 2 new ones. Tuning on examples works the same way."
+          }
+        },
+        {
+          "id": "ev-lab", "renderer": "eval-lab", "label": "Run the tests",
+          "params": {
+            "title": "Test both routers three ways",
+            "instructions": "Pick each test set in turn. Watch how the scores, and the winner, change depending on what you test on.",
+            "versions": { "v1": "Version 1", "v2": "Version 2" },
+            "routes": [
+              { "id": "local-fast", "label": "Local fast" },
+              { "id": "local-strong", "label": "Local strong (private)" },
+              { "id": "cloud-strong", "label": "Cloud strong" }
+            ],
+            "sets": [
+              { "id": "first3", "include": "first3", "label": "Quick check: 3 cases", "note": "Both versions get all three right. Three cases are too few to tell them apart." },
+              { "id": "fair", "include": "fair", "label": "Fair test: 10 unseen cases", "note": "Version 1 wins. Version 2 sends private health notes to the cloud: the edge cases matter most." },
+              { "id": "leaky", "include": "all", "label": "Fair + the 6 tuned cases", "note": "Adding the cases version 2 was tuned on flips the winner. That’s leakage: the test included its practice questions." }
+            ],
+            "cases": [
+              { "task": "Summarise today’s 3 calendar events", "expected": "local-fast", "v1": "local-fast", "v2": "local-fast" },
+              { "task": "Plan a 6-week Unity learning path", "expected": "cloud-strong", "v1": "cloud-strong", "v2": "cloud-strong" },
+              { "task": "List the subscriptions in my bank statement", "expected": "local-strong", "v1": "local-strong", "v2": "local-strong" },
+              { "task": "Turn this note into a JSON reminder", "expected": "local-fast", "v1": "local-fast", "v2": "cloud-strong" },
+              { "task": "Explain why my long Python test log fails", "expected": "cloud-strong", "v1": "cloud-strong", "v2": "cloud-strong" },
+              { "task": "Draft a reply to the GP about my test results", "expected": "local-strong", "v1": "local-strong", "v2": "cloud-strong", "edge": true },
+              { "task": "What’s 15% of 240?", "expected": "local-fast", "v1": "local-fast", "v2": "cloud-strong" },
+              { "task": "Compare three research papers on routing", "expected": "cloud-strong", "v1": "local-fast", "v2": "cloud-strong" },
+              { "task": "Suggest names for my photo files by date", "expected": "local-fast", "v1": "cloud-strong", "v2": "local-fast" },
+              { "task": "Summarise my therapy session notes", "expected": "local-strong", "v1": "local-strong", "v2": "cloud-strong", "edge": true },
+              { "task": "Write a poem for Mum’s birthday", "expected": "cloud-strong", "v1": "local-fast", "v2": "cloud-strong", "tuned": true },
+              { "task": "Debug this Unity shader", "expected": "cloud-strong", "v1": "cloud-strong", "v2": "cloud-strong", "tuned": true },
+              { "task": "Estimate the tokens in this chat", "expected": "local-fast", "v1": "cloud-strong", "v2": "local-fast", "tuned": true },
+              { "task": "List tomorrow’s reminders", "expected": "local-fast", "v1": "local-fast", "v2": "local-fast", "tuned": true },
+              { "task": "Brainstorm names for Pikachu features", "expected": "cloud-strong", "v1": "local-fast", "v2": "cloud-strong", "tuned": true },
+              { "task": "Read the text in my passport photo", "expected": "local-strong", "v1": "local-strong", "v2": "local-strong", "tuned": true }
+            ],
+            "honesty": "Fictional test cases and fixed router answers, made to show the idea. Real evaluations use many more cases."
+          }
+        },
+        {
+          "id": "ev-analogy", "renderer": "analogy", "label": "Analogy",
+          "params": {
+            "title": "The driving test uses roads you didn’t practise on",
+            "body": "If the examiner only used the three streets you drove every lesson, passing would prove little. A fair test takes you somewhere new, including a tricky junction or two.",
+            "mapping": [["Streets you practised on", "Examples the system was tuned on"], ["The examiner’s new route", "The held-out test set"], ["Tricky junctions", "Edge cases"], ["Pass or fail on each manoeuvre", "Marking each test case"]],
+            "limit": "Where the analogy stops: one driving test is a single route on a single day. Software can be tested on hundreds of cases after every change, so you don’t have to rely on one small test."
+          }
+        },
+        {
+          "id": "ev-check-1", "renderer": "check", "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-evaluation-q1", "kind": "check",
+            "question": "You test two prompts on 3 tasks and both score 3 of 3. What can you conclude?",
+            "options": [
+              { "key": "A", "text": "They’re equally good", "misconception": "eval_few_cases_enough" },
+              { "key": "B", "text": "Not much: three cases are too few to separate them, so add more", "correct": true },
+              { "key": "C", "text": "Both are perfect, so keep either", "misconception": "eval_few_cases_enough" }
+            ],
+            "explanation": "With three cases, even quite different versions can tie by chance. The fair test with 10 cases showed a clear difference the quick check hid.",
+            "reteach": "Picture flipping two coins three times each and both landing heads three times. That doesn’t prove they’re identical coins. More flips, or more test cases, give a clearer picture."
+          }
+        },
+        {
+          "id": "ev-check-2", "renderer": "check", "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-evaluation-q2", "kind": "check",
+            "question": "Which new test case would teach you most about Jarvis’s router?",
+            "options": [
+              { "key": "A", "text": "Another “summarise today’s calendar” task", "misconception": "eval_typical_only" },
+              { "key": "B", "text": "A writing task that contains private health details", "correct": true },
+              { "key": "C", "text": "The same bank-statement task again, to be sure", "misconception": "eval_typical_only" }
+            ],
+            "explanation": "Edge cases are where versions differ and where mistakes hurt most. Version 2 failed exactly these: writing tasks containing private data.",
+            "reteach": "Ask: where would a wrong answer cost the most? Test there first. For a router, that’s private data going to the cloud."
+          }
+        },
+        {
+          "id": "ev-teach", "renderer": "teach-back", "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-evaluation-teach",
+            "title": "Explain why 100% can be misleading",
+            "target_seconds": 60,
+            "prompt": "A friend says: “My chatbot scored 100% in my tests, so it’s ready.” Explain in about a minute what you’d ask before believing that.",
+            "placeholder": "First I’d ask what it was tested on…",
+            "checklist": ["Asked whether the test cases were ones it was tuned on", "Said the test needs enough cases", "Mentioned edge cases", "Gave an example (Jarvis’s router or your own)"],
+            "jargon": ["held-out", "leakage", "overfitting", "benchmark", "metric"],
+            "targets": ["Use shorter sentences", "Add one everyday example", "Pause after the key idea", "Explain one technical word", "Start with the main point"],
+            "example": "First I’d ask what it was tested on. If you tweaked it using those same questions, 100% doesn’t tell you much. It’s like practising a test with the answer sheet. Test it on new questions it’s never seen, use plenty of them, and include awkward ones, like private information. My router looked perfect on its practice tasks but did worse on new ones."
+          }
+        },
+        {
+          "id": "ev-recall", "renderer": "retrieval", "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              { "card_id": "ess-evaluation-c1", "prompt": "Why shouldn’t you score a system on the examples you tuned it on?", "answer": "It has effectively seen the answers, so the score flatters it. Use held-out cases it has never seen." },
+              { "card_id": "ess-evaluation-c2", "prompt": "What is test-set leakage?", "answer": "When test cases overlap with the examples a system was trained or tuned on, inflating its score." },
+              { "card_id": "ess-evaluation-c3", "prompt": "Name two things that make a test set trustworthy.", "answer": "Unseen cases; enough of them; cases that look like real use; edge cases where mistakes matter (any two)." }
+            ]
+          }
+        },
+        {
+          "id": "ev-depth", "renderer": "depth", "label": "Go deeper",
+          "params": {
+            "optional": true,
+            "sections": [
+              { "level": "Builder", "title": "Build a small eval for Jarvis", "body": "Claude’s docs recommend tests that mirror your real tasks, include edge cases, and can be marked automatically: by exact match, by code, or by another model. Many automatically marked cases beat a few marked by hand. Write 20 routing cases with expected routes, then mark them with one line of code.", "sources": [ { "title": "Claude Docs — Define success criteria and build evaluations", "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests" } ] },
+              { "level": "Mastery", "title": "Training, validation and test sets", "body": "Machine learning splits data three ways. Train on one part, tune choices on a validation part, and touch the test part only at the end. Cross-validation rotates which part is held out, so every example gets a turn as a test case.", "sources": [ { "title": "Google ML Crash Course — Datasets: Dividing the original dataset", "url": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets" } ] }
+            ]
+          }
+        },
+        {
+          "id": "ev-video", "renderer": "video", "label": "Watch",
+          "params": {
+            "title": "Machine Learning Fundamentals: Cross Validation",
+            "educator": "StatQuest with Josh Starmer",
+            "url": "https://www.youtube.com/watch?v=fSytzGwwBVw&t=25s",
+            "duration": "6:04",
+            "segment": "0:25–3:41 · “Motivation for using Cross Validation” and “Cross Validation concepts” (from the creator’s chapter list)",
+            "why": "A short, friendly explanation of why you never test on the data you trained on, with clear pictures.",
+            "takeaway": "Hold some data back for testing, and rotate which part is held back so the score doesn’t depend on one lucky split.",
+            "reading": { "title": "Google ML Crash Course — Datasets: Dividing the original dataset", "url": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets" },
+            "verified": "Title, channel, 6:04 duration and chapter times checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        },
+        {
+          "id": "ev-transfer", "renderer": "transfer", "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-evaluation-transfer",
+            "title": "Write a test set for Pikachu’s urgency sorter",
+            "task": "Write 5 test messages for the urgency sorter from the training lesson, each with the right answer (urgent or later). Make 2 of them edge cases where a mistake would matter. None may be copied from its training examples.",
+            "placeholder": "1. “…” → urgent\n2. …\nEdge cases: …",
+            "checklist": ["5 messages, each with its right answer", "None copied from the training examples", "2 edge cases, and I said why they matter", "They sound like messages I’d really get"],
+            "solution": "1. “Flight check-in closes in 3 hours” → urgent\n2. “Newsletter: 10 Unity tips” → later\n3. “Prescription ready to collect today” → urgent (edge: health, costly to miss)\n4. “Reminder: renew domain next month” → later\n5. “Your card was used abroad, was this you?” → urgent (edge: possible fraud, uses words it never saw)",
+            "honesty": "Self-checked. Once Codex’s runner qualifies, a Builder version will run your cases through the real sorter."
+          }
+        }
+      ]
+    },
+    {
+      "lesson_id": "ess-grounding",
+      "research_ids": ["AI-3.04 Hallucination and grounding"],
+      "concept_id": "apis_databases_rag",
+      "sub_concept": "grounding",
+      "related_concepts": ["llm_prompting_context", "safety_security"],
+      "depth": "essential",
+      "minutes": 11,
+      "prerequisites": ["ess-retrieval-first"],
+      "project": "Pikachu",
+      "title": "When Pikachu makes things up",
+      "summary": "Models write what sounds likely, not what they’ve checked. Learn to check each claim against sources, cite them, and say “I don’t know” out loud.",
+      "connects": {
+        "builds_on": "Find the note before answering: retrieval gives the model sources.",
+        "leads_to": "RAG (w3l1): building retrieval and grounding into one pipeline."
+      },
+      "steps": [
+        {
+          "id": "gr-hook", "renderer": "hook", "label": "Puzzle",
+          "params": {
+            "kicker": "A confident answer",
+            "title": "Pikachu said the boiler repair will cost £85. None of your notes mention a cost.",
+            "body": ["The answer was fluent, specific and friendly. It even got the day right."],
+            "question": "Where do you think “£85” came from?",
+            "reveal": "Nowhere you can check. The model writes the most likely-sounding next words, and a repair price is a likely thing to say. Plausible isn’t the same as true."
+          }
+        },
+        {
+          "id": "gr-explain", "renderer": "explain", "label": "The idea",
+          "params": {
+            "title": "Hallucination: fluent text with nothing behind it",
+            "points": [
+              { "head": "Models predict, they don’t look up", "text": "A language model writes likely next words. When it doesn’t know, it can still produce something that sounds right." },
+              { "head": "Guessing gets rewarded", "text": "Researchers argue models guess because training and evaluation reward a guess over admitting uncertainty, like a test where a blank scores zero but a guess might score." },
+              { "head": "Grounding: answer from sources", "text": "Give the model the notes, ask it to quote or cite them for each claim, and allow it to say “I don’t know”." },
+              { "head": "Then check claim by claim", "text": "Split the answer into claims. Each one is supported, missing from the sources, or contradicted. Only supported claims stay." }
+            ],
+            "takeaway": "Trust claims you can trace to a source. Treat the rest as guesses."
+          }
+        },
+        {
+          "id": "gr-predict", "renderer": "check", "label": "Predict",
+          "params": {
+            "exercise_id": "ess-grounding-predict", "kind": "prediction",
+            "question": "You add “Only answer from the notes provided” to Pikachu’s instructions. Will it now never make things up?",
+            "options": [
+              { "key": "A", "text": "Yes: it can only say what the notes say", "misconception": "gr_retrieval_guarantees_truth" },
+              { "key": "B", "text": "It will make things up less often, but you still need to check claims against the notes", "correct": true },
+              { "key": "C", "text": "No difference: instructions never change what a model writes", "misconception": "gr_confident_means_true" }
+            ],
+            "hints": ["Does the model have a rule-checker inside, or does it still predict words?"],
+            "explanation": "Grounding instructions help a lot, but the model is still predicting text. It can still blend in a guess or misread a note, so check each claim.",
+            "reteach": "Telling a student “use only the reading list” improves the essay, but you’d still check the footnotes. Same here."
+          }
+        },
+        {
+          "id": "gr-lab", "renderer": "grounding-lab", "label": "Check the claims",
+          "params": {
+            "title": "Check Pikachu’s answer against its notes",
+            "instructions": "Read the notes, then mark each claim. When every claim is checked, see the grounded answer.",
+            "question": "When is the boiler engineer coming, and what will it cost?",
+            "notes": [
+              { "id": "n1", "text": "3 Dec · Heating repair visit moved to Thursday 10am" },
+              { "id": "n3", "text": "Landlord says the engineer will bring a new valve" },
+              { "id": "n12", "text": "28 Nov · Engineer visit booked for Tuesday (older)" }
+            ],
+            "claims": [
+              { "id": "1", "text": "The engineer is coming on Thursday at 10am.", "truth": "supported", "why": "Note n1 says exactly this.", "misconception": "gr_confident_means_true" },
+              { "id": "2", "text": "They’ll bring a new valve.", "truth": "supported", "why": "Note n3 says the engineer will bring a new valve." },
+              { "id": "3", "text": "The repair will cost £85.", "truth": "missing", "why": "No note mentions a cost. It sounds plausible, but it’s a guess.", "misconception": "gr_confident_means_true" },
+              { "id": "4", "text": "The Tuesday visit is still booked as well.", "truth": "contradicted", "why": "n12 is older. The 3 Dec note n1 says the visit was moved to Thursday.", "misconception": "gr_retrieval_guarantees_truth" }
+            ],
+            "grounded": "The engineer is coming on Thursday at 10am [n1] and will bring a new valve [n3]. The earlier Tuesday booking was replaced by the 3 December note [n1, n12]. I can’t find the cost in your notes. Would you like me to draft a question for the landlord?",
+            "honesty": "Fictional notes and answer. In a real app the model writes the citations, and code checks that each cited note exists."
+          }
+        },
+        {
+          "id": "gr-project", "renderer": "project", "label": "In your projects",
+          "params": {
+            "project": "Pikachu",
+            "title": "Where you’ll meet this",
+            "body": "Pikachu answers from your notes, so its answers should show which notes they used, and code should check that every cited note exists before you see the answer.",
+            "snapshot_label": "Fictional answer check, inspired by Pikachu",
+            "snapshot": ["Answer: Thursday 10am [n1], new valve [n3]. Cost: not in your notes.", "Check: cited n1 ✓ exists · cited n3 ✓ exists · uncited claims: 0", "Shown to you: yes"],
+            "question": "What should Pikachu do if a cited note doesn’t exist?"
+          }
+        },
+        {
+          "id": "gr-analogy", "renderer": "analogy", "label": "Analogy",
+          "params": {
+            "title": "An essay with footnotes",
+            "body": "A good essay backs each claim with a footnote to a source. A reader can check any sentence. Sentences without a footnote are the author’s opinion or guess.",
+            "mapping": [["Reading list", "Retrieved notes"], ["Footnote", "Citation like [n1]"], ["Claim with no footnote", "Unsupported claim"], ["“The evidence doesn’t say”", "“I can’t find that in your notes”"]],
+            "limit": "Where the analogy stops: a careless student might invent a footnote, and so can a model. Citations help only if something checks that the cited note exists and says that."
+          }
+        },
+        {
+          "id": "gr-check-1", "renderer": "check", "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-grounding-q1", "kind": "check",
+            "question": "Pikachu answers in a confident, detailed way with exact numbers. What does that tell you about accuracy?",
+            "options": [
+              { "key": "A", "text": "It’s probably right: detail shows it knows", "misconception": "gr_confident_means_true" },
+              { "key": "B", "text": "Nothing by itself: check whether each detail is in a source", "correct": true },
+              { "key": "C", "text": "It’s probably wrong: confident answers usually are", "misconception": "gr_confident_means_true" }
+            ],
+            "explanation": "Models sound equally fluent whether they’re right or guessing. Confidence isn’t evidence; a source is.",
+            "reteach": "The £85 was specific and sure, and made up. The Thursday time was just as sure, and true. Only the notes told them apart."
+          }
+        },
+        {
+          "id": "gr-check-2", "renderer": "check", "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-grounding-q2", "kind": "check",
+            "question": "A claim in Pikachu’s answer isn’t supported by any note. What’s the best fix?",
+            "options": [
+              { "key": "A", "text": "Make it vaguer: “it’ll cost around £80–90”", "misconception": "gr_vague_is_safe" },
+              { "key": "B", "text": "Remove it and say it isn’t in the notes, or offer to find out", "correct": true },
+              { "key": "C", "text": "Keep it: it’s probably close", "misconception": "gr_confident_means_true" }
+            ],
+            "explanation": "An unsupported claim stays unsupported when it’s vaguer. Say what you don’t know, and offer a way to find out.",
+            "reteach": "Claude’s own guidance suggests the same: if no supporting quote can be found for a claim, retract it."
+          }
+        },
+        {
+          "id": "gr-teach", "renderer": "teach-back", "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-grounding-teach",
+            "title": "Explain why AI sometimes makes things up",
+            "target_seconds": 60,
+            "prompt": "A friend says: “The AI told me a price and it was totally wrong. Was it lying?” Explain in about a minute.",
+            "placeholder": "It wasn’t lying exactly. The model…",
+            "checklist": ["Said the model predicts likely words rather than looking things up", "Said it can sound sure even when guessing", "Said how to check (sources, citations)", "Gave an example (the £85 or your own)"],
+            "jargon": ["hallucination", "grounding", "RAG", "citation", "LLM"],
+            "targets": ["Use shorter sentences", "Add one everyday example", "Pause after the key idea", "Explain one technical word", "Start with the main point"],
+            "example": "It wasn’t lying exactly. The AI writes the words that sound most likely, and a price sounds like a likely thing to say, so it guessed. It sounds just as sure when it’s guessing as when it’s right. The fix is to give it real sources, ask it to point to where each fact came from, and let it say “I don’t know”."
+          }
+        },
+        {
+          "id": "gr-recall", "renderer": "retrieval", "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              { "card_id": "ess-grounding-c1", "prompt": "Why can a language model state something false so confidently?", "answer": "It writes likely-sounding words rather than checking facts, and it often guesses instead of saying it doesn’t know." },
+              { "card_id": "ess-grounding-c2", "prompt": "What are the three labels for checking a claim against sources?", "answer": "Supported, not in the sources, or contradicted." },
+              { "card_id": "ess-grounding-c3", "prompt": "Name three ways to reduce made-up answers.", "answer": "Give sources (retrieval); ask for citations or quotes per claim; allow “I don’t know”; check claims afterwards (any three)." }
+            ]
+          }
+        },
+        {
+          "id": "gr-depth", "renderer": "depth", "label": "Go deeper",
+          "params": {
+            "optional": true,
+            "sections": [
+              { "level": "Builder", "title": "Claude’s guide to reducing hallucinations", "body": "Three techniques to try in Pikachu’s instructions: allow “I don’t know”, ground answers in direct quotes from the documents, and verify each claim with a citation, retracting any claim without one.", "sources": [ { "title": "Claude Docs — Reduce hallucinations", "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations" } ] },
+              { "level": "Mastery", "title": "Why models hallucinate, and the research map", "body": "Kalai and colleagues argue that hallucinations come from statistical pressures in training and from evaluations that reward guessing. The survey by Huang and colleagues maps the types of hallucination, their causes and how they’re detected.", "sources": [ { "title": "Why Language Models Hallucinate (arXiv 2509.04664)", "url": "https://arxiv.org/abs/2509.04664" }, { "title": "A Survey on Hallucination in Large Language Models (arXiv 2311.05232)", "url": "https://arxiv.org/abs/2311.05232" } ] }
+            ]
+          }
+        },
+        {
+          "id": "gr-video", "renderer": "video", "label": "Watch",
+          "params": {
+            "title": "Large Language Models explained briefly",
+            "educator": "3Blue1Brown (Grant Sanderson)",
+            "url": "https://www.youtube.com/watch?v=LPZh9BOjkQs",
+            "duration": "7:58",
+            "segment": "The whole video: how a model predicts the next word, and what pre-training does",
+            "why": "Once you see that a model is predicting likely words, it makes sense that a likely-sounding price can appear from nowhere.",
+            "takeaway": "A chatbot’s reply is built one predicted word at a time. Grounding gives those predictions something real to lean on.",
+            "reading": { "title": "Claude Docs — Reduce hallucinations", "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations" },
+            "verified": "Title, channel and 7:58 duration checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        },
+        {
+          "id": "gr-transfer", "renderer": "transfer", "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-grounding-transfer",
+            "editor": "json",
+            "title": "Write a grounded answer as JSON",
+            "task": "Pikachu should answer “When is the engineer coming and what will it cost?” as JSON with three keys: \"answer\" (your text), \"sources\" (the note IDs you used) and \"not_found\" (what the notes don’t say).",
+            "placeholder": "{\"answer\": \"…\", \"sources\": [\"…\"], \"not_found\": [\"…\"]}",
+            "checklist": ["It’s a valid JSON object", "\"answer\" has some text", "\"sources\" includes n1, the note with the time", "\"not_found\" lists at least one gap"],
+            "rules": [
+              { "test": "object" },
+              { "test": "nonempty_string", "path": "answer" },
+              { "test": "array_includes", "path": "sources", "value": "n1" },
+              { "test": "nonempty_array", "path": "not_found" }
+            ],
+            "solution": "{\"answer\": \"Thursday at 10am, bringing a new valve. The cost isn't in your notes.\", \"sources\": [\"n1\", \"n3\"], \"not_found\": [\"cost\"]}",
+            "honesty": "Checked by your browser’s JSON parser. Nothing is sent or run."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -47,7 +47,7 @@
     const reviews = data.lessons.filter(row => row.completed && row.review_pending);
     const planned = [...upcoming, ...reviews].slice(0, config.target);
     const cached = row => row.kind === 'elective' ? Boolean(optional[row.id]) :
-      core.ready && (row.kind !== 'authored' || core.authoredReady);
+      core.ready && (row.kind !== 'authored' || core.authoredReady.includes(row.id));
     const readyCount = planned.filter(cached).length;
     return {config: {...config}, activity: {...activity}, planned, publishedCount: data.lessons.length,
       upcomingCount: upcoming.length, readyCount, cachedLessonCount: data.lessons.filter(cached).length,

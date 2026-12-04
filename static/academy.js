@@ -821,14 +821,16 @@
       h('button', { type: 'button', className: 'ach-btn ach-btn-secondary', onClick: showPracticeLabs }, 'Open practice labs'));
   }
 
-  function authoredLessonEntry() {
+  function authoredLessonEntry(all = false) {
     const lessons = globalThis.PikachuAcademyOffline?.authoredCatalogue?.() || [];
-    if (!lessons.length || !PikachuAcademyOffline.authoredPack) return null;
+    if (!lessons.length) return null;
+    const buttons = lessons.map(lesson => h('button', {type: 'button', className: 'ach-btn ach-btn-secondary',
+      onClick: async () => { await loadLesson(lesson.id); showScreen('lesson'); }}, lesson.title));
     return h('section', {className: 'ach-today-calendar', 'aria-label': 'Interactive Essential lessons'},
       h('h2', {}, 'Interactive Essential lessons'),
-      h('div', {className: 'as-chips'},
-        ...lessons.map(lesson => h('button', {type: 'button', className: 'ach-btn ach-btn-secondary',
-          onClick: async () => { await loadLesson(lesson.id); showScreen('lesson'); }}, lesson.title))));
+      h('div', {className: 'as-chips'}, ...(all ? buttons : buttons.slice(0, 2))),
+      !all && buttons.length > 2 ? h('details', {},
+        h('summary', {}, 'More interactive lessons'), h('div', {className: 'as-chips'}, ...buttons.slice(2))) : null);
   }
 
   function renderMemoryExplorer() {
@@ -1187,7 +1189,7 @@
     if (!container) return;
     container.innerHTML = '';
     const authoredWorld = qs('.ach-authored-world');
-    const authoredEntry = authoredLessonEntry();
+    const authoredEntry = authoredLessonEntry(true);
     if (authoredWorld) authoredWorld.replaceChildren(...(authoredEntry ? [authoredEntry] : []));
     const worlds = _state.worldMap || [];
     worlds.forEach((w, i) => {
@@ -1505,8 +1507,8 @@
   // =========================================================================
   async function loadLesson(lessonId) {
     const offline = globalThis.PikachuAcademyOffline;
-    const pack = offline?.authoredPack;
-    if (pack?.lessons.some(lesson => lesson.lesson_id === lessonId)) {
+    const pack = offline?.authoredPackFor?.(lessonId);
+    if (pack) {
       const host = qs('.ach-lesson-body');
       if (!host) return;
       const learner_id = _state.profile?.learner_id;

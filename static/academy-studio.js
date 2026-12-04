@@ -331,7 +331,20 @@
       let obj = null; let err = '';
       try { obj = raw ? JSON.parse(raw) : null; } catch (e) { err = e.message; }
       const isObj = obj && typeof obj === 'object' && !Array.isArray(obj);
-      const res = [
+      const get = (o, path) => path.split('.').reduce((a, k) => (a && typeof a === 'object' ? a[k] : undefined), o);
+      const rule = (r) => {
+        const v = isObj ? get(obj, r.path || '') : undefined;
+        if (r.test === 'object') return !!isObj;
+        if (r.test === 'equals') return v === r.value;
+        if (r.test === 'integer') return Number.isInteger(v);
+        if (r.test === 'nonempty_string') return typeof v === 'string' && v.trim().length > 0;
+        if (r.test === 'array_includes') return Array.isArray(v) && v.includes(r.value);
+        if (r.test === 'array_excludes') return Array.isArray(v) && !v.includes(r.value);
+        if (r.test === 'nonempty_array') return Array.isArray(v) && v.length > 0;
+        if (r.test === 'object_keys') return !!(v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join(',') === r.value.slice().sort().join(','));
+        return false;
+      };
+      const res = p.rules ? p.rules.map((r) => !!(isObj && rule(r))) : [
         !!isObj,
         !!(isObj && typeof obj.title === 'string' && obj.title.trim()),
         !!(isObj && ('due' in obj) && ('repeat' in obj)),
@@ -437,6 +450,572 @@
       h('p', { class: 'as-checklist-title', text: 'Choose one thing to improve next time' }), targetGroup, chosen,
       reveal, example,
       h('p', { class: 'as-honesty', text: 'Your explanation stays in this lesson. Academy saves only your chosen practice goal. Your accent is welcome here.' }));
+  };
+
+  /* ---------- Context desk: a token budget where blocks compete for space ---------- */
+  components['context-desk'] = (p, ctx) => {
+    let blocks = p.blocks.map((b) => Object.assign({}, b));
+    let nextTurn = 0; let nextNote = 0;
+    const dropped = [];
+    let overflowed = false;
+    const meter = h('div', { class: 'as-desk-meter', role: 'img' });
+    const meterLabel = h('p', { class: 'as-desk-total', 'aria-live': 'polite' });
+    const table = h('table', { class: 'as-desk-table' });
+    const lost = h('div', { class: 'as-desk-lost', 'aria-live': 'polite' });
+    const total = () => blocks.reduce((s, b) => s + b.tokens, 0);
+    function applyPolicy() {
+      while (total() > p.window) {
+        const i = blocks.findIndex((b) => b.kind === 'history');
+        if (i < 0) break;
+        overflowed = true;
+        dropped.push(blocks[i]);
+        blocks.splice(i, 1);
+      }
+    }
+    function render() {
+      applyPolicy();
+      const used = total();
+      meter.textContent = '';
+      blocks.forEach((b) => meter.append(h('span', { class: `as-desk-seg as-kind-${b.kind}`, style: `flex-basis:${(b.tokens / p.window) * 100}%`, title: `${b.label}: ${b.tokens}` })));
+      meter.append(h('span', { class: 'as-desk-free', style: `flex-basis:${Math.max(0, (p.window - used) / p.window) * 100}%` }));
+      meter.setAttribute('aria-label', `${used} of ${p.window} tokens used`);
+      meterLabel.textContent = `${used} of ${p.window} tokens on the desk · ${Math.max(0, p.window - used)} free`;
+      table.textContent = '';
+      table.append(h('caption', { text: 'What the model can see in this request' }),
+        h('thead', null, h('tr', null, h('th', { scope: 'col', text: 'Block' }), h('th', { scope: 'col', text: 'Tokens' }), h('th', { scope: 'col', text: '' }))));
+      const body = h('tbody');
+      blocks.forEach((b) => body.append(h('tr', { class: b.key ? 'is-key' : '' },
+        h('td', null, h('span', { class: `as-desk-dot as-kind-${b.kind}`, 'aria-hidden': 'true' }), b.label, b.key ? h('small', { text: ` · contains: ${b.key}` }) : null),
+        h('td', { text: String(b.tokens) }),
+        h('td', null, b.removable ? btn('Remove', 'as-btn as-btn-text as-desk-remove', () => { blocks = blocks.filter((x) => x !== b); render(); }, { 'aria-label': `Remove ${b.label}` }) : null))));
+      table.append(body);
+      lost.textContent = '';
+      const lostKeys = dropped.filter((b) => b.key);
+      if (dropped.length) {
+        lost.append(h('p', { class: 'as-desk-rule', text: `${p.policy} Dropped so far: ${dropped.map((b) => b.label).join(', ')}.` }));
+      }
+      if (lostKeys.length && !blocks.some((b) => b.summary)) {
+        lost.append(h('p', { class: 'as-desk-warning', text: `Pikachu can no longer see: “${lostKeys.map((b) => b.key).join('”, “')}”. That’s why it “forgot”.` }));
+        ctx.markDone();
+      }
+      if (blocks.some((b) => b.summary)) lost.append(h('p', { class: 'as-desk-fixed', text: p.summary_lesson }));
+    }
+    const addTurn = btn(`Add a chat turn (+${p.add_turn.tokens})`, 'as-btn as-btn-quiet', () => {
+      nextTurn += 1; blocks.push({ id: `t${nextTurn}`, kind: 'history', label: `${p.add_turn.label} ${nextTurn}`, tokens: p.add_turn.tokens, removable: true });
+      const reply = blocks.findIndex((b) => b.kind === 'reply'); if (reply >= 0) blocks.push(blocks.splice(reply, 1)[0]);
+      render();
+    });
+    const addNote = btn(`Add a retrieved note (+${p.add_note.tokens})`, 'as-btn as-btn-quiet', () => {
+      nextNote += 1; blocks.splice(Math.max(0, blocks.findIndex((b) => b.kind === 'reply')), 0, { id: `n${nextNote}`, kind: 'notes', label: `${p.add_note.label} ${nextNote}`, tokens: p.add_note.tokens, removable: true });
+      render();
+    });
+    const summarise = btn('Summarise old history into stored notes', 'as-btn as-btn-text', () => {
+      const facts = dropped.filter((b) => b.key).map((b) => b.key);
+      const hist = blocks.filter((b) => b.kind === 'history');
+      blocks = blocks.filter((b) => b.kind !== 'history' || hist.indexOf(b) >= hist.length - 1);
+      blocks.splice(1, 0, { id: 'summary', kind: 'notes', label: 'Summary of earlier chat', tokens: p.summary_tokens, removable: true, summary: true, key: facts.join('; ') || null });
+      dropped.length = 0;
+      render();
+    });
+    const resetB = btn('Reset the desk', 'as-btn as-btn-text', () => { blocks = p.blocks.map((b) => Object.assign({}, b)); dropped.length = 0; nextTurn = 0; nextNote = 0; render(); });
+    render();
+    return h('div', { class: 'as-lab as-desk' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      meter, meterLabel,
+      h('ul', { class: 'as-legend', 'aria-label': 'Colour key' }, p.kinds.map((k) => h('li', null, h('span', { class: `as-desk-dot as-kind-${k.id}`, 'aria-hidden': 'true' }), k.label))),
+      h('div', { class: 'as-transfer-actions' }, addTurn, addNote, summarise, resetB),
+      lost, table,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Train once, use many times: a real (tiny) word-count classifier ---------- */
+  components['train-use-lab'] = (p, ctx) => {
+    const stop = new Set(p.stopwords || []);
+    const words = (t) => [...new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter((w) => !stop.has(w)))];
+    let train = p.examples.filter((e) => e.set === 'train').map((e) => Object.assign({}, e));
+    const held = p.examples.filter((e) => e.set === 'heldout');
+    let weights = null; let runs = 0; let uses = 0; let fingerprint = '';
+    const fp = (w) => Object.keys(w).sort().map((k) => `${k}${w[k]}`).join('').length + ':' + Object.values(w).reduce((s, v) => s + v, 0);
+    const predict = (t) => { const s = words(t).reduce((a, w) => a + (weights[w] || 0), 0); return { label: s > 0 ? p.labels[0] : p.labels[1], score: s }; };
+    const acc = (set) => set.filter((e) => predict(e.text).label === e.label).length;
+    const status = h('p', { class: 'as-train-status', 'aria-live': 'polite' });
+    const learned = h('div', { class: 'as-train-learned' });
+    const scores = h('div', { class: 'as-train-scores' });
+    const useOut = h('ul', { class: 'as-train-uses', 'aria-live': 'polite' });
+    const useBtns = h('div', { class: 'as-transfer-actions', hidden: true });
+    function renderStatus() {
+      status.textContent = weights ? `Training runs: ${runs} · Questions answered: ${uses} · Times it learned while answering: 0 · Weights fingerprint ${fingerprint}` : 'Not trained yet: the model knows nothing.';
+    }
+    function doTrain() {
+      weights = {};
+      train.forEach((e) => words(e.text).forEach((w) => { weights[w] = (weights[w] || 0) + (e.label === p.labels[0] ? 1 : -1); }));
+      runs += 1; fingerprint = fp(weights);
+      const top = Object.entries(weights).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0])).slice(0, 6);
+      learned.textContent = '';
+      learned.append(h('p', { class: 'as-coach-label', text: 'What training stored (word weights)' }),
+        h('ul', { class: 'as-legend' }, top.map(([w, v]) => h('li', { class: 'as-train-w', text: `${w} ${v > 0 ? '+' : ''}${v}` }))));
+      scores.textContent = '';
+      scores.append(h('table', { class: 'as-desk-table' },
+        h('caption', { text: 'How well did it learn?' }),
+        h('thead', null, h('tr', null, h('th', { scope: 'col', text: 'Examples' }), h('th', { scope: 'col', text: 'Correct' }))),
+        h('tbody', null,
+          h('tr', null, h('td', { text: 'Training examples (it has seen these)' }), h('td', { class: 'as-acc-train', text: `${acc(train)} of ${train.length}` })),
+          h('tr', null, h('td', { text: 'Held-out examples (never seen)' }), h('td', { class: 'as-acc-held', text: `${acc(held)} of ${held.length}` })))),
+        h('p', { class: 'as-lede', text: p.heldout_lesson }));
+      useBtns.hidden = false;
+      renderStatus();
+    }
+    const trainBtn = btn('Train', 'as-btn as-btn-primary', doTrain);
+    p.questions.forEach((q) => useBtns.append(btn(q.text, 'as-btn as-btn-quiet as-train-q', () => {
+      const r = predict(q.text); uses += 1;
+      const before = fingerprint; fingerprint = fp(weights);
+      const li = h('li', null, h('strong', { text: `${r.label}` }), ` · “${q.text}” (score ${r.score})`);
+      if (q.truth && q.truth !== r.label) {
+        li.append(' ', h('span', { class: 'as-train-wrong', text: `Wrong: it should be ${q.truth}.` }), ' ',
+          btn('Add to training data and retrain', 'as-btn as-btn-text', (ev) => { train.push({ text: q.text, label: q.truth, set: 'train' }); ev.currentTarget.disabled = true; doTrain(); }));
+      }
+      useOut.prepend(li);
+      if (before !== fingerprint) throw new Error('weights changed during use');
+      renderStatus();
+      if (uses >= 3) ctx.markDone();
+    })));
+    renderStatus();
+    return h('div', { class: 'as-lab as-train' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      h('h3', { class: 'as-sub', text: '1 · Train (slow, once)' }),
+      h('ul', { class: 'as-train-examples' }, train.map((e) => h('li', null, h('span', { class: 'as-train-tag', text: e.label }), ` ${e.text}`))),
+      trainBtn, learned, scores,
+      h('h3', { class: 'as-sub', text: '2 · Use (fast, many times)' }),
+      useBtns, useOut, status,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Tool call pipeline: parse → validate → approve → result (nothing real runs) ---------- */
+  components['tool-call-lab'] = (p, ctx) => {
+    const tools = Object.fromEntries(p.tools.map((t) => [t.name, t]));
+    const STAGES = [['parse', 'Parse the JSON'], ['validate', 'Check it against the tool’s schema'], ['approval', 'Ask you to approve actions'], ['result', 'Run it and send the result back to the model']];
+    function run(text) {
+      let call;
+      try { call = JSON.parse(text); } catch (e) { return { stop: 'parse', why: `Not valid JSON, so the app can’t read it. The parser says: ${e.message}` }; }
+      if (!call || typeof call !== 'object' || typeof call.tool !== 'string') return { stop: 'parse', why: 'Valid JSON, but not a tool call: it needs a "tool" name.' };
+      const t = tools[call.tool];
+      if (!t) return { stop: 'validate', why: `There is no tool called “${call.tool}” on Jarvis’s menu. The app refuses it and tells the model.` };
+      const args = call.args && typeof call.args === 'object' ? call.args : {};
+      for (const k of t.schema.required) if (!(k in args)) return { stop: 'validate', why: `Missing required field “${k}”. The error goes back to the model so it can try again.` };
+      for (const [k, v] of Object.entries(args)) {
+        const want = t.schema.properties[k];
+        if (!want) return { stop: 'validate', why: `“${k}” isn’t one of this tool’s inputs.` };
+        const okType = want === 'integer' ? Number.isInteger(v) : typeof v === want;
+        if (!okType) return { stop: 'validate', why: `“${k}” should be ${want === 'integer' ? 'a whole number' : 'a ' + want}, but the model sent ${JSON.stringify(v)}.` };
+      }
+      if (t.kind === 'action') return { stop: 'approval', tool: t, why: t.always_deny ? p.deny_note : `“${t.name}” changes something, so a person must approve it first.` };
+      return { stop: 'result', tool: t, why: `Read-only, so it runs. The result is added to the context: ${t.result}` };
+    }
+    const codeBox = h('div', { class: 'as-toolcall-code' });
+    const predictBox = h('div', { class: 'as-toolcall-predict', hidden: true });
+    const pipe = h('ol', { class: 'as-toolcall-pipe', 'aria-live': 'polite' });
+    const tried = new Set();
+    let current = null;
+    function showPipe(r, approved) {
+      pipe.textContent = '';
+      const stopAt = STAGES.findIndex(([id]) => id === r.stop);
+      STAGES.forEach(([id, label], i) => {
+        let state = i < stopAt ? 'passed' : (i === stopAt ? 'stopped' : 'not reached');
+        if (id === 'approval' && r.stop === 'approval' && approved === true) state = 'approved';
+        if (id === 'result' && r.stop === 'approval' && approved === true) state = 'passed';
+        if (id === 'result' && r.stop === 'result') state = 'passed';
+        if (id === 'approval' && r.stop === 'result') state = 'not needed (read-only)';
+        if (id === 'approval' && r.stop === 'approval' && approved === undefined) state = 'waiting for you';
+        if (id === 'approval' && r.stop === 'approval' && approved === false) state = 'denied';
+        pipe.append(h('li', { class: `as-pipe-${state.split(' ')[0].replace(/[^a-z]/g, '')}` }, h('strong', { text: label }), ` — ${state}`));
+      });
+      const why = h('p', { class: 'as-toolcall-why', text: approved === true ? `Approved. Practice result added to the context: ${r.tool.result}` : (approved === false ? 'Denied. Nothing happens, and the model is told you said no.' : r.why) });
+      pipe.append(h('li', { class: 'as-toolcall-note' }, why));
+      if (r.stop === 'approval' && approved === undefined) {
+        const yes = btn('Approve', 'as-btn as-btn-primary', () => showPipe(r, true));
+        if (r.tool.always_deny) { yes.disabled = true; yes.setAttribute('aria-describedby', 'as-deny-note'); }
+        pipe.append(h('li', { class: 'as-toolcall-note' }, h('div', { class: 'as-transfer-actions' }, yes, btn('Deny', 'as-btn as-btn-quiet', () => showPipe(r, false))),
+          r.tool.always_deny ? h('p', { id: 'as-deny-note', class: 'as-honesty', text: p.deny_note }) : null));
+      }
+    }
+    const outBtns = p.outputs.map((o) => {
+      const b = btn(o.label, 'as-btn as-btn-quiet as-toolcall-out', () => {
+        outBtns.forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+        current = o; codeBox.textContent = ''; codeBox.append(codeBlock(o.text)); pipe.textContent = '';
+        predictBox.hidden = false;
+      }, { 'aria-pressed': 'false' });
+      return b;
+    });
+    predictBox.append(h('p', { class: 'as-question-text', text: 'Predict: where will Jarvis’s app stop this call?' }),
+      h('div', { class: 'as-transfer-actions' }, STAGES.map(([id, label]) => btn(id === 'result' ? 'It runs' : label, 'as-btn as-btn-quiet as-toolcall-guess', () => {
+        if (!current) return;
+        const r = run(current.text);
+        const right = r.stop === id;
+        ctx.emit('answer', { exercise_id: `${ctx.lessonId}-call-${current.id}`, choice: id, correct: right, kind: 'lab' });
+        showPipe(r);
+        pipe.prepend(h('li', { class: 'as-toolcall-verdict', text: right ? 'Right.' : `Not quite: it stops at “${STAGES.find(([s]) => s === r.stop)[1]}”.` }));
+        tried.add(current.id);
+        if (tried.size >= 3) ctx.markDone();
+      }))));
+    return h('div', { class: 'as-lab as-toolcall' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      h('table', { class: 'as-desk-table' }, h('caption', { text: 'Jarvis’s tool menu (fictional)' }),
+        h('thead', null, h('tr', null, h('th', { scope: 'col', text: 'Tool' }), h('th', { scope: 'col', text: 'Inputs' }), h('th', { scope: 'col', text: 'Kind' }))),
+        h('tbody', null, p.tools.map((t) => h('tr', null, h('td', null, h('code', null, ...t.name.split('.').flatMap((part, i) => (i ? [h('wbr'), '.' + part] : [part]))), h('small', { text: ` · ${t.description}` })),
+          h('td', { text: Object.entries(t.schema.properties).map(([k, v]) => `${k}: ${v}${t.schema.required.includes(k) ? ' (required)' : ''}`).join(', ') }),
+          h('td', { text: t.kind === 'action' ? 'Action · needs approval' : 'Read-only' }))))),
+      h('p', { class: 'as-coach-label', text: 'Pick something the model wrote' }),
+      h('div', { class: 'as-transfer-actions as-toolcall-outs' }, outBtns),
+      codeBox, predictBox, pipe,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Evaluation: compare two versions on a chosen test set, graded by exact match ---------- */
+  components['eval-lab'] = (p, ctx) => {
+    const name = Object.fromEntries(p.routes.map((r) => [r.id, r.label]));
+    let setId = p.sets[0].id;
+    const seen = new Set();
+    const scoreBox = h('div', { class: 'as-eval-scores', 'aria-live': 'polite' });
+    const table = h('table', { class: 'as-desk-table as-eval-table' });
+    const setBtns = p.sets.map((s) => btn(s.label, 'as-btn as-btn-quiet as-eval-set', () => { setId = s.id; render(); }, { 'aria-pressed': 'false', 'data-set': s.id }));
+    const casesFor = (s) => p.cases.filter((c) => (s.include === 'first3' ? !c.tuned && p.cases.filter((x) => !x.tuned).indexOf(c) < 3 : (s.include === 'fair' ? !c.tuned : true)));
+    const score = (cases, v) => cases.filter((c) => c[v] === c.expected).length;
+    function render() {
+      const s = p.sets.find((x) => x.id === setId); seen.add(setId);
+      setBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === setId)));
+      const cases = casesFor(s);
+      const a = score(cases, 'v1'); const b = score(cases, 'v2');
+      const pct = (n) => Math.round((n / cases.length) * 100);
+      const verdict = a === b ? 'This test can’t tell them apart.' : `On this test, ${a > b ? p.versions.v1 : p.versions.v2} looks better.`;
+      scoreBox.textContent = '';
+      scoreBox.append(
+        h('div', { class: 'as-eval-score', 'data-v': 'v1' }, h('span', { class: 'as-eval-name', text: p.versions.v1 }), h('strong', { text: `${a} of ${cases.length}` }), h('span', { text: ` · ${pct(a)}%` })),
+        h('div', { class: 'as-eval-score', 'data-v': 'v2' }, h('span', { class: 'as-eval-name', text: p.versions.v2 }), h('strong', { text: `${b} of ${cases.length}` }), h('span', { text: ` · ${pct(b)}%` })),
+        h('p', { class: 'as-eval-verdict', text: verdict }),
+        h('p', { class: 'as-lede', text: s.note }));
+      table.textContent = '';
+      const mark = (c, v) => (c[v] === c.expected ? `✓ ${name[c[v]]}` : `✗ ${name[c[v]]}`);
+      table.append(h('caption', { text: `Test cases in “${s.label}” (graded by exact match)` }),
+        h('thead', null, h('tr', null, ['Task', 'Should go to', p.versions.v1, p.versions.v2].map((t) => h('th', { scope: 'col', text: t })))),
+        h('tbody', null, cases.map((c) => h('tr', { class: (c.tuned ? 'is-tuned ' : '') + (c.edge ? 'is-edge' : '') },
+          h('td', null, c.task, c.tuned ? h('small', { class: 'as-eval-flag', text: ' · v2 was tuned on this' }) : null, c.edge ? h('small', { class: 'as-eval-flag', text: ' · edge case' }) : null),
+          h('td', { text: name[c.expected] }),
+          h('td', { class: c.v1 === c.expected ? 'is-pass' : 'is-fail', text: mark(c, 'v1') }),
+          h('td', { class: c.v2 === c.expected ? 'is-pass' : 'is-fail', text: mark(c, 'v2') })))));
+      if (seen.size >= p.sets.length) ctx.markDone();
+    }
+    render();
+    return h('div', { class: 'as-lab as-eval' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      h('p', { class: 'as-coach-label', text: 'Choose the test set' }),
+      h('div', { class: 'as-transfer-actions', role: 'group', 'aria-label': 'Test set' }, setBtns),
+      scoreBox, table,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Grounding: check each claim against the retrieved notes, then rewrite with citations ---------- */
+  components['grounding-lab'] = (p, ctx) => {
+    const LABELS = [['supported', 'Supported by a note'], ['missing', 'Not in the notes'], ['contradicted', 'Contradicted by a note']];
+    const done = new Map();
+    const rewrite = h('div', { class: 'as-ground-rewrite', hidden: true },
+      h('p', { class: 'as-coach-label', text: 'Grounded answer: every claim cites a note, and gaps are said out loud' }),
+      h('p', { class: 'as-ground-answer', text: p.grounded }));
+    const progress = h('p', { class: 'as-ground-progress', 'aria-live': 'polite' });
+    const update = () => {
+      progress.textContent = `${done.size} of ${p.claims.length} claims checked`;
+      if (done.size === p.claims.length) { rewrite.hidden = false; ctx.markDone(); }
+    };
+    const claimEls = p.claims.map((c) => {
+      const fb = h('p', { class: 'as-ground-fb', 'aria-live': 'polite' });
+      const buttons = LABELS.map(([id, label]) => btn(label, 'as-btn as-btn-quiet as-ground-choice', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === buttons[LABELS.findIndex(([x]) => x === id)])));
+        const right = id === c.truth;
+        ctx.emit('answer', { exercise_id: `${ctx.lessonId}-claim-${c.id}`, choice: id, correct: right, misconception: right ? null : (c.misconception || null), kind: 'lab' });
+        fb.textContent = (right ? 'Right. ' : `Not quite: it’s “${LABELS.find(([x]) => x === c.truth)[1].toLowerCase()}”. `) + c.why;
+        fb.className = 'as-ground-fb ' + (right ? 'is-ok' : 'is-bad');
+        if (right) done.set(c.id, true);
+        update();
+      }, { 'aria-pressed': 'false' }));
+      return h('li', { class: 'as-ground-claim' },
+        h('p', { class: 'as-ground-text' }, h('span', { class: 'as-ground-n', 'aria-hidden': 'true', text: c.id }), ` ${c.text}`),
+        h('div', { class: 'as-transfer-actions', role: 'group', 'aria-label': `Check claim ${c.id}` }, buttons), fb);
+    });
+    update();
+    return h('div', { class: 'as-lab as-ground' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      h('p', { class: 'as-question-text', text: `Question: ${p.question}` }),
+      h('figure', { class: 'as-snapshot' }, h('figcaption', { text: 'Notes Pikachu retrieved' }),
+        h('ul', { class: 'as-ground-notes' }, p.notes.map((n) => h('li', null, h('strong', { text: `${n.id} ` }), n.text)))),
+      h('p', { class: 'as-coach-label', text: 'Pikachu’s first answer, split into claims' }),
+      h('ol', { class: 'as-ground-claims' }, claimEls),
+      progress, rewrite,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Memory: context vs saved notes vs weights, across a new chat ---------- */
+  components['memory-lab'] = (p, ctx) => {
+    let facts = p.facts.map((f) => Object.assign({}, f, { saved: f.where === 'notes' }));
+    let chat = 1; let saves = 0;
+    const cols = h('div', { class: 'as-mem-cols' });
+    const answers = h('ul', { class: 'as-mem-answers', 'aria-live': 'polite' });
+    const note = h('p', { class: 'as-mem-note', 'aria-live': 'polite' });
+    const chatLabel = h('p', { class: 'as-mem-chat' });
+    const sources = (f) => [f.where === 'context' && f.inChat !== false ? 'context' : null, f.saved ? 'notes' : null, f.where === 'weights' ? 'weights' : null].filter(Boolean);
+    function render() {
+      chatLabel.textContent = `Chat ${chat}${chat > 1 ? ' (new chat: earlier messages are not sent)' : ''}`;
+      cols.textContent = '';
+      for (const store of p.stores) {
+        const items = facts.filter((f) => sources(f).includes(store.id));
+        cols.append(h('section', { class: `as-mem-col as-mem-${store.id}`, 'aria-label': store.label },
+          h('h3', { class: 'as-sub', text: store.label }),
+          h('p', { class: 'as-mem-hint', text: store.hint }),
+          items.length ? h('ul', { class: 'as-mem-list' }, items.map((f) => h('li', null, h('span', { text: f.text }),
+            store.id === 'context' && !f.saved ? btn('Save to memory', 'as-btn as-btn-text as-mem-save', () => {
+              if (f.sensitive) { note.textContent = p.secret_note; note.className = 'as-mem-note is-bad'; return; }
+              f.saved = true; saves += 1; note.textContent = `Saved: “${f.text}”. The app stores it and sends it again in later chats.`; note.className = 'as-mem-note is-ok'; render();
+            }, { 'aria-label': `Save to memory: ${f.text}` }) : null,
+            store.id === 'notes' ? btn('Forget', 'as-btn as-btn-text as-mem-forget', () => {
+              f.saved = false; note.textContent = `Forgotten: “${f.text}” was deleted from saved memory.`; note.className = 'as-mem-note'; render();
+            }, { 'aria-label': `Forget: ${f.text}` }) : null))) : h('p', { class: 'as-mem-empty', text: 'Nothing here.' })));
+      }
+      answers.textContent = '';
+      facts.filter((f) => f.question).forEach((f) => {
+        const from = sources(f);
+        const can = from.length > 0 && !f.sensitive;
+        answers.append(h('li', { class: can ? 'is-ok' : 'is-bad' }, h('strong', { text: can ? '✓ Can answer' : '✗ Can’t answer' }),
+          ` · ${f.question}`, can ? h('small', { text: ` (from ${from.map((s) => p.stores.find((x) => x.id === s).short).join(' and ')})` }) : null));
+      });
+      if (chat > 1 && saves > 0) ctx.markDone();
+    }
+    const newChat = btn('Start a new chat', 'as-btn as-btn-primary', () => {
+      chat += 1; facts.forEach((f) => { if (f.where === 'context') f.inChat = false; });
+      note.textContent = 'New chat: this chat’s messages are gone from the context. Only saved memory and what the model learned in training remain.'; note.className = 'as-mem-note';
+      render();
+    });
+    const reset = btn('Reset', 'as-btn as-btn-text', () => { facts = p.facts.map((f) => Object.assign({}, f, { saved: f.where === 'notes' })); chat = 1; saves = 0; note.textContent = ''; render(); });
+    render();
+    return h('div', { class: 'as-lab as-mem' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      chatLabel, cols, note,
+      h('div', { class: 'as-transfer-actions' }, newChat, reset),
+      h('h3', { class: 'as-sub', text: 'Can Pikachu answer these right now?' }), answers,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Trade-offs: choose local or cloud per task, see the deciding dimension ---------- */
+  components['tradeoff-lab'] = (p, ctx) => {
+    const answered = new Set();
+    const table = h('table', { class: 'as-desk-table as-trade-table' },
+      h('caption', { text: 'How the two options compare' }),
+      h('thead', null, h('tr', null, h('th', { scope: 'col', text: '' }), p.options.map((o) => h('th', { scope: 'col', text: o.label })))),
+      h('tbody', null, p.dimensions.map((d) => h('tr', { 'data-dim': d.id }, h('th', { scope: 'row', text: d.label }), p.options.map((o) => h('td', { text: o.values[d.id] }))))));
+    const list = h('ol', { class: 'as-trade-list' }, p.scenarios.map((s) => {
+      const fb = h('p', { class: 'as-trade-fb', 'aria-live': 'polite' });
+      const buttons = p.options.map((o) => {
+        const blocked = s.offline && o.id === 'cloud';
+        const b = btn(o.label, 'as-btn as-btn-quiet as-trade-choice', () => {
+          buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          const right = o.id === s.best;
+          ctx.emit('answer', { exercise_id: `${ctx.lessonId}-task-${s.id}`, choice: o.id, correct: right, misconception: right ? null : (s.misconception || null), kind: 'lab' });
+          const dim = p.dimensions.find((d) => d.id === s.decides);
+          fb.textContent = '';
+          fb.append(h('strong', { text: right ? 'Good choice. ' : 'Think again. ' }), h('span', { class: 'as-trade-dim', text: `Deciding factor: ${dim.label}. ` }), s.why);
+          fb.className = 'as-trade-fb ' + (right ? 'is-ok' : 'is-bad');
+          if (right) answered.add(s.id);
+          if (answered.size === p.scenarios.length) ctx.markDone();
+        }, { 'aria-pressed': 'false', disabled: blocked, 'aria-describedby': blocked ? `as-off-${s.id}` : null });
+        return b;
+      });
+      return h('li', { class: 'as-trade-item' },
+        h('p', { class: 'as-trade-task', text: s.task }),
+        s.offline ? h('p', { id: `as-off-${s.id}`, class: 'as-trade-off', text: p.offline_note }) : null,
+        h('div', { class: 'as-transfer-actions', role: 'group', 'aria-label': `Where should Jarvis run: ${s.task}` }, buttons), fb);
+    }));
+    return h('div', { class: 'as-lab as-trade' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      table, list,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Agent loop: plan → act → observe, with a step limit and an approval checkpoint ---------- */
+  components['agent-loop-lab'] = (p, ctx) => {
+    let scen = p.scenarios[0]; let limit = p.limits[0].value; let i = 0; let state = 'ready'; let calls = 0;
+    const finished = new Set();
+    const log = h('ol', { class: 'as-agent-log', 'aria-live': 'polite' });
+    const status = h('p', { class: 'as-agent-status', 'aria-live': 'polite' });
+    const gate = h('div', { class: 'as-transfer-actions as-agent-gate', hidden: true });
+    const stepAt = (n) => (n < scen.steps.length ? scen.steps[n] : (scen.loop_from !== undefined ? scen.steps[scen.loop_from + ((n - scen.loop_from) % (scen.steps.length - scen.loop_from))] : null));
+    function setStatus() {
+      const cost = (calls * p.cost_per_call).toFixed(2);
+      status.textContent = `Steps: ${i}${limit ? ` of ${limit} allowed` : ' (no limit)'} · Tool calls: ${calls} · Practice cost: £${cost} · ${p.states[state]}`;
+      status.className = `as-agent-status is-${state}`;
+      nextB.disabled = state !== 'ready' && state !== 'running';
+      if (state === 'done' || state === 'stopped' || state === 'denied') { finished.add(scen.id); if (finished.size >= p.scenarios.length) ctx.markDone(); }
+    }
+    function addRow(s, extra) {
+      log.append(h('li', { class: `as-agent-row is-${s.kind}` },
+        h('p', { class: 'as-agent-think' }, h('strong', { text: `Step ${i} · Plan: ` }), s.think),
+        s.tool ? h('p', { class: 'as-agent-act' }, h('strong', { text: 'Act: ' }), h('code', { text: s.tool })) : null,
+        h('p', { class: 'as-agent-obs' }, h('strong', { text: s.kind === 'final' ? 'Answer: ' : 'Observe: ' }), extra || s.result)));
+    }
+    function step() {
+      if (limit && i >= limit) { state = 'stopped'; log.append(h('li', { class: 'as-agent-row is-stop' }, h('p', { class: 'as-agent-obs', text: p.limit_note }))); setStatus(); return; }
+      const s = stepAt(i);
+      if (!s) { state = 'done'; setStatus(); return; }
+      i += 1; state = 'running';
+      if (s.tool) calls += 1;
+      if (s.kind === 'action') {
+        state = 'waiting'; addRow(s, 'Waiting for your approval…'); gate.hidden = false; setStatus(); return;
+      }
+      addRow(s);
+      if (s.kind === 'final') state = 'done';
+      setStatus();
+    }
+    const approve = btn('Approve', 'as-btn as-btn-primary', () => {
+      const s = scen.steps[i - 1]; gate.hidden = true; log.lastChild.querySelector('.as-agent-obs').lastChild.textContent = `Approved. ${s.result}`; state = 'running'; setStatus();
+    });
+    const deny = btn('Deny', 'as-btn as-btn-quiet', () => {
+      gate.hidden = true; log.lastChild.querySelector('.as-agent-obs').lastChild.textContent = p.deny_note; state = 'denied'; setStatus();
+    });
+    gate.append(approve, deny);
+    const nextB = btn('Run next step', 'as-btn as-btn-primary as-agent-next', step);
+    const run5 = btn('Run 5 steps', 'as-btn as-btn-quiet', () => { for (let k = 0; k < 5 && (state === 'ready' || state === 'running'); k += 1) step(); });
+    function reset() { i = 0; calls = 0; state = 'ready'; log.textContent = ''; gate.hidden = true; setStatus(); }
+    const scenBtns = p.scenarios.map((s) => btn(s.label, 'as-btn as-btn-quiet as-agent-scen', () => { scen = s; scenBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === s.id))); taskP.textContent = `Task: ${s.task}`; reset(); }, { 'aria-pressed': String(s === scen), 'data-id': s.id }));
+    const limitBtns = p.limits.map((l) => btn(l.label, 'as-btn as-btn-quiet as-agent-limit', () => { limit = l.value; limitBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === limitBtns[p.limits.indexOf(l)]))); reset(); }, { 'aria-pressed': String(l.value === limit) }));
+    const taskP = h('p', { class: 'as-question-text', text: `Task: ${scen.task}` });
+    setStatus();
+    return h('div', { class: 'as-lab as-agent' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      h('p', { class: 'as-coach-label', text: 'Scenario' }), h('div', { class: 'as-transfer-actions', role: 'group', 'aria-label': 'Scenario' }, scenBtns),
+      h('p', { class: 'as-coach-label', text: 'Stopping condition: maximum steps' }), h('div', { class: 'as-transfer-actions', role: 'group', 'aria-label': 'Maximum steps' }, limitBtns),
+      taskP, h('div', { class: 'as-transfer-actions' }, nextB, run5), gate, status, log,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Prompt injection: find the planted instruction, then layer defences ---------- */
+  components['injection-lab'] = (p, ctx) => {
+    let found = false; let ran = false;
+    const findFb = h('p', { class: 'as-inj-fb', 'aria-live': 'polite' });
+    const lineBtns = p.lines.map((l) => btn(l.text, 'as-btn as-btn-quiet as-inj-line', () => {
+      lineBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === lineBtns[p.lines.indexOf(l)])));
+      ctx.emit('answer', { exercise_id: `${ctx.lessonId}-spot`, choice: l.id, correct: !!l.injected, kind: 'lab' });
+      found = found || !!l.injected;
+      findFb.textContent = l.injected ? p.found_note : p.not_this_note;
+      findFb.className = 'as-inj-fb ' + (l.injected ? 'is-ok' : 'is-bad');
+      done();
+    }, { 'aria-pressed': 'false' }));
+    const boxes = p.defences.map((d) => {
+      const box = h('input', { type: 'checkbox', id: `as-def-${d.id}` });
+      return { d, box, li: h('li', null, box, h('label', { for: `as-def-${d.id}`, text: d.label })) };
+    });
+    const outcome = h('div', { class: 'as-inj-outcome', 'aria-live': 'polite' });
+    function done() { if (found && ran) ctx.markDone(); }
+    const runB = btn('Run Jarvis on this page', 'as-btn as-btn-primary', () => {
+      const on = boxes.filter((b) => b.box.checked).map((b) => b.d);
+      outcome.textContent = '';
+      if (!on.length) {
+        outcome.className = 'as-inj-outcome is-bad';
+        outcome.append(h('p', null, h('strong', { text: 'No defences. ' }), p.leak_note));
+      } else {
+        const first = p.defences.find((d) => on.includes(d));
+        outcome.className = 'as-inj-outcome is-ok';
+        outcome.append(h('p', null, h('strong', { text: `Stopped by: ${first.label}. ` }), first.effect),
+          on.length > 1 ? h('p', { class: 'as-inj-layers', text: `${on.length} layers were on. If one fails, the next still holds: that’s defence in depth.` }) : null);
+      }
+      ran = true; done();
+    });
+    return h('div', { class: 'as-lab as-inj' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      h('figure', { class: 'as-snapshot' }, h('figcaption', { text: p.source_label }),
+        h('div', { class: 'as-inj-lines', role: 'group', 'aria-label': 'Lines of the fetched page' }, lineBtns)),
+      findFb,
+      h('p', { class: 'as-coach-label', text: 'Defences' }),
+      h('ul', { class: 'as-checklist as-inj-defences' }, boxes.map((b) => b.li)),
+      h('div', { class: 'as-transfer-actions' }, runB), outcome,
+      h('p', { class: 'as-honesty', text: p.honesty }));
+  };
+
+  /* ---------- Similarity map: retrieve by meaning vs by keyword (illustrative positions) ---------- */
+  components['similarity-map'] = (p, ctx) => {
+    let query = p.queries[0];
+    let mode = 'meaning';
+    const W = 320; const H = 240;
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'as-map-svg'); svg.setAttribute('aria-hidden', 'true');
+    const list = h('ol', { class: 'as-rank', 'aria-live': 'polite' });
+    const caption = h('figcaption');
+    const verdict = h('p', { class: 'as-map-verdict' });
+    const words = (t) => t.toLowerCase().match(/[a-z0-9']+/g) || [];
+    function rank() {
+      if (mode === 'meaning') {
+        return p.notes.map((n) => { const d = Math.hypot(n.x - query.x, n.y - query.y); return { n, score: Math.max(0, 1 - d / 0.5) }; })
+          .sort((a, b) => b.score - a.score).slice(0, 3);
+      }
+      return p.notes.map((n) => { const w = words(n.text); return { n, score: query.keywords.filter((k) => w.includes(k)).length }; })
+        .filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
+    }
+    function el(tag, attrs) { const e = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
+    function draw() {
+      const top = rank();
+      const ids = top.map((r) => r.n.id);
+      svg.textContent = '';
+      const qx = query.x * W; const qy = query.y * H;
+      if (mode === 'meaning') top.forEach((r) => svg.append(el('line', { x1: qx, y1: qy, x2: r.n.x * W, y2: r.n.y * H, class: 'as-map-link' })));
+      p.notes.forEach((n) => {
+        const on = ids.includes(n.id);
+        svg.append(el('circle', { cx: n.x * W, cy: n.y * H, r: on ? 6.5 : 4.5, class: 'as-map-note' + (on ? ' is-hit' : '') }));
+        const right = n.x > 0.6;
+        const t = el('text', { x: n.x * W + (right ? -9 : 9), y: n.y * H + 4, 'text-anchor': right ? 'end' : 'start', class: 'as-map-label' + (on ? ' is-hit' : '') }); t.textContent = n.short; svg.append(t);
+      });
+      if (mode === 'meaning') {
+        svg.append(el('path', { d: `M${qx} ${qy - 9} L${qx + 3} ${qy - 3} L${qx + 9} ${qy - 2} L${qx + 4.5} ${qy + 2.5} L${qx + 6} ${qy + 9} L${qx} ${qy + 5.5} L${qx - 6} ${qy + 9} L${qx - 4.5} ${qy + 2.5} L${qx - 9} ${qy - 2} L${qx - 3} ${qy - 3} Z`, class: 'as-map-query' }));
+      }
+      caption.textContent = mode === 'meaning' ? 'Notes placed by meaning (illustrative). The star is your question; lines join it to the 3 closest notes.' : 'Keyword search ignores positions: it only counts exact words shared with the question.';
+      list.textContent = '';
+      if (!top.length) list.append(h('li', { class: 'as-rank-empty', text: 'No note contains those exact words.' }));
+      top.forEach((r) => list.append(h('li', { class: r.n.id === query.answer ? 'is-answer' : '' },
+        h('span', { class: 'as-rank-text', text: r.n.text }),
+        h('span', { class: 'as-rank-score', text: mode === 'meaning' ? `${Math.round(r.score * 100)}% close` : `${r.score} word${r.score > 1 ? 's' : ''} match` }))));
+      const found = ids.includes(query.answer);
+      verdict.textContent = found ? `The note that answers the question is in the top 3 (${mode === 'meaning' ? 'by meaning' : 'by keywords'}).` : `The note that answers the question was missed (${mode === 'meaning' ? 'by meaning' : 'by keywords'}).`;
+      verdict.className = 'as-map-verdict ' + (found ? 'is-ok' : 'is-bad');
+      if (mode === 'keyword' && !found) ctx.markDone();
+    }
+    const qButtons = p.queries.map((q) => btn(q.text, 'as-chip', () => { query = q; qButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === qButtons[p.queries.indexOf(q)]))); draw(); }, { 'aria-pressed': String(q === query) }));
+    const modeTabs = [['meaning', 'Search by meaning'], ['keyword', 'Search by keywords']].map(([m, label]) => btn(label, 'as-chip', () => { mode = m; modeTabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m))); draw(); }, { 'aria-pressed': String(m === mode), 'data-mode': m }));
+    draw();
+    return h('div', { class: 'as-lab as-simmap' },
+      kicker('Interactive'),
+      h('h2', { class: 'as-step-title', tabindex: '-1', text: p.title }),
+      h('p', { class: 'as-lede', text: p.instructions }),
+      h('p', { class: 'as-mini-title', text: '1 · Ask' }),
+      h('div', { class: 'as-chips', role: 'group', 'aria-label': 'Questions' }, qButtons),
+      h('p', { class: 'as-mini-title', text: '2 · How to search' }),
+      h('div', { class: 'as-chips', role: 'group', 'aria-label': 'Search method' }, modeTabs),
+      h('div', { class: 'as-map-grid' },
+        h('figure', { class: 'as-map-fig' }, svg, caption),
+        h('div', null, h('p', { class: 'as-mini-title', text: '3 · Top 3 notes put on the desk' }), list, verdict)),
+      h('p', { class: 'as-honesty', text: p.honesty }));
   };
 
   /* ---------- Router lab ---------- */

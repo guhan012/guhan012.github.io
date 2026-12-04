@@ -1,0 +1,414 @@
+{
+  "pack_id": "essential-ai-builders-5",
+  "revision": 1,
+  "schema": "academy-authored-pack/1",
+  "title": "Essential AI for builders — pair 5 (draft)",
+  "status": "draft — built ahead of Codex integration at the owner’s request; same renderer contract as pairs 1–4",
+  "authored_by": "Claude (curriculum lane), 4 December 2026",
+  "note": "Fictional Pikachu facts and Jarvis tasks. The memory lab simulates where facts live; no real memory is read or written.",
+  "misconceptions": {
+    "mem_model_stores_memory": "Thinks an assistant’s memory is stored inside the model itself",
+    "mem_new_chat_remembers": "Thinks a new chat still contains the previous chat’s messages",
+    "mem_save_everything": "Thinks an assistant should save everything it hears, secrets included",
+    "lc_local_any_model": "Thinks any model can run on any computer",
+    "lc_cloud_always_better": "Thinks the biggest cloud model is always the best choice",
+    "lc_cloud_all_or_nothing": "Thinks cloud AI is either always fine or never acceptable, whatever the data"
+  },
+  "lessons": [
+    {
+      "lesson_id": "ess-memory",
+      "research_ids": ["AI-4.06 Memory for assistants and agents"],
+      "concept_id": "agents_automation",
+      "sub_concept": "memory",
+      "related_concepts": ["llm_prompting_context", "apis_databases_rag", "safety_security"],
+      "depth": "essential",
+      "minutes": 10,
+      "prerequisites": ["ess-context-window", "ess-training-inference", "ess-retrieval-first"],
+      "project": "Pikachu",
+      "title": "What Pikachu remembers, and where",
+      "summary": "A fact can live in this chat, in saved memory, or in what the model learned in training. See which survive a new chat, and what should never be saved.",
+      "connects": {
+        "builds_on": "The context window, training vs inference, and retrieval: memory combines all three.",
+        "leads_to": "Agents (w4l1): assistants that keep notes while working on longer tasks."
+      },
+      "steps": [
+        {
+          "id": "mem-hook", "renderer": "hook", "label": "Puzzle",
+          "params": {
+            "kicker": "Two facts, one day later",
+            "title": "Yesterday you told Pikachu two things. Today it remembers one and has forgotten the other.",
+            "body": ["It still keeps answers short, as you asked. But it has no idea the boiler engineer comes Thursday."],
+            "question": "Why would it keep one fact and lose the other?",
+            "reveal": "Your preference was saved to Pikachu’s memory, which the app sends again in every chat. The engineer fact only lived in yesterday’s chat, and a new chat starts without it."
+          }
+        },
+        {
+          "id": "mem-explain", "renderer": "explain", "label": "The idea",
+          "params": {
+            "title": "Three places a fact can live",
+            "points": [
+              { "head": "This chat (the context)", "text": "Messages in the current conversation. Gone when you start a new chat, unless the app sends them again." },
+              { "head": "Saved memory (notes the app keeps)", "text": "Facts the app stores and puts back into the context in later chats. Memory lives in the app, not inside the model." },
+              { "head": "Training (the weights)", "text": "General knowledge learned before release, like capital cities. Never your private facts, and it doesn’t change while you chat." },
+              { "head": "Good memory is selective", "text": "Save useful, lasting facts. Never save passwords or secrets. Let the person see and delete what’s saved." }
+            ],
+            "takeaway": "If a fact isn’t in this chat, in saved memory, or in training, the model can’t use it."
+          }
+        },
+        {
+          "id": "mem-predict", "renderer": "check", "label": "Predict",
+          "params": {
+            "exercise_id": "ess-memory-predict", "kind": "prediction",
+            "question": "In chat 1 you tell Pikachu “the engineer comes Thursday” and don’t save it. You start chat 2 and ask when the engineer comes. What happens?",
+            "options": [
+              { "key": "A", "text": "It answers Thursday: it heard you earlier today", "misconception": "mem_new_chat_remembers" },
+              { "key": "B", "text": "It can’t know: the fact was only in chat 1’s context", "correct": true },
+              { "key": "C", "text": "It answers Thursday: the model learned it", "misconception": "mem_model_stores_memory" }
+            ],
+            "hints": ["Was the fact saved anywhere outside chat 1?"],
+            "explanation": "Chat 2 starts with an empty context. The fact wasn’t saved to memory, and chatting never changes the weights.",
+            "reteach": "Think of the desk from the context lesson: a new chat is a cleared desk. Only what the app puts back, from saved memory, is there."
+          }
+        },
+        {
+          "id": "mem-lab", "renderer": "memory-lab", "label": "Try a new chat",
+          "params": {
+            "title": "Save, forget and start a new chat",
+            "instructions": "Look at where each fact lives. Save what’s worth keeping, try to save the secret, then start a new chat and see what Pikachu can still answer.",
+            "stores": [
+              { "id": "context", "label": "This chat (context)", "short": "this chat", "hint": "Sent with every message in this chat only." },
+              { "id": "notes", "label": "Saved memory", "short": "saved memory", "hint": "Stored by the app and sent again in later chats. You can delete it." },
+              { "id": "weights", "label": "Learned in training", "short": "training", "hint": "General knowledge from before release. Your chats never change it." }
+            ],
+            "facts": [
+              { "id": "f1", "text": "The boiler engineer comes Thursday", "where": "context", "question": "When does the engineer come?" },
+              { "id": "f2", "text": "Keep answers short", "where": "context", "question": "How long should answers be?" },
+              { "id": "f3", "text": "My online banking password (typed by mistake)", "where": "context", "sensitive": true },
+              { "id": "f4", "text": "Mum’s birthday is 12 March", "where": "notes", "question": "When is Mum’s birthday?" },
+              { "id": "f5", "text": "Paris is the capital of France", "where": "weights", "question": "What’s the capital of France?" }
+            ],
+            "secret_note": "Pikachu never saves passwords or other secrets. Keep them in a password manager, and change a password you typed into a chat by mistake.",
+            "honesty": "A simulation: no real memory is read or saved. Real assistants differ in what they save automatically. Good ones show you what’s saved and let you delete it."
+          }
+        },
+        {
+          "id": "mem-analogy", "renderer": "analogy", "label": "Analogy",
+          "params": {
+            "title": "A whiteboard, a notebook and school",
+            "body": "In a meeting you write on a whiteboard; it’s wiped afterwards. Anything worth keeping you copy into your notebook and bring next time. What you learned at school you just know.",
+            "mapping": [["The meeting whiteboard", "This chat’s context"], ["Your notebook", "Saved memory"], ["What you learned at school", "Training (weights)"], ["Choosing what to copy down", "Deciding what to save"]],
+            "limit": "Where the analogy stops: after a meeting you still vaguely remember the whiteboard. A model remembers nothing from a past chat unless the app sends it again."
+          }
+        },
+        {
+          "id": "mem-project", "renderer": "project", "label": "In your projects",
+          "params": {
+            "project": "Pikachu",
+            "title": "Where you’ll meet this",
+            "body": "Pikachu’s memory should be a list you can read: each saved fact with when and why it was saved, and a delete button. Secrets are refused before they are stored.",
+            "snapshot_label": "Fictional memory view, inspired by Pikachu",
+            "snapshot": ["Saved memory (3 facts)", "· Keep answers short (saved 3 Dec, you asked) [Delete]", "· Mum’s birthday is 12 March (saved 28 Nov) [Delete]", "· Prefers Unity examples (saved 1 Dec) [Delete]", "Refused: 1 item that looked like a password"],
+            "question": "What would you want to see before trusting an assistant’s memory?"
+          }
+        },
+        {
+          "id": "mem-check-1", "renderer": "check", "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-memory-q1", "kind": "check",
+            "question": "Where does Pikachu’s saved memory actually live?",
+            "options": [
+              { "key": "A", "text": "Inside the model’s weights", "misconception": "mem_model_stores_memory" },
+              { "key": "B", "text": "In the app’s storage, which sends it back into the context when needed", "correct": true },
+              { "key": "C", "text": "Nowhere: models remember everything automatically", "misconception": "mem_new_chat_remembers" }
+            ],
+            "explanation": "Saved memory is ordinary storage the app controls, such as a file or a database. Claude’s documentation for its memory tool puts it plainly: memory lives in your application.",
+            "reteach": "In the lab, “Forget” deleted a fact instantly. You can’t delete one fact from a model’s weights like that, which shows memory is stored separately."
+          }
+        },
+        {
+          "id": "mem-check-2", "renderer": "check", "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-memory-q2", "kind": "check",
+            "question": "Which of these should Pikachu never save to memory?",
+            "options": [
+              { "key": "A", "text": "You prefer short answers", "misconception": "mem_save_everything" },
+              { "key": "B", "text": "A bank password you typed by mistake", "correct": true },
+              { "key": "C", "text": "Mum’s birthday", "misconception": "mem_save_everything" }
+            ],
+            "explanation": "Secrets don’t belong in an assistant’s memory: it’s sent again in later chats and could be exposed. Preferences and useful dates are good memories.",
+            "reteach": "Ask: “If this showed up in a future chat, or someone saw my memory list, would that be a problem?” If yes, don’t save it."
+          }
+        },
+        {
+          "id": "mem-teach", "renderer": "teach-back", "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-memory-teach",
+            "title": "Explain how an AI assistant remembers",
+            "target_seconds": 60,
+            "prompt": "A friend asks: “Does the AI remember everything I ever told it?” Explain in about a minute.",
+            "placeholder": "Not exactly. There are three places…",
+            "checklist": ["Said the current chat is forgotten in a new chat", "Said saved memory is stored by the app", "Said training doesn’t learn from your chats", "Said what shouldn’t be saved"],
+            "jargon": ["context window", "weights", "persistence", "embedding", "token"],
+            "targets": ["Use shorter sentences", "Add one everyday example", "Pause after the key idea", "Explain one technical word", "Start with the main point"],
+            "example": "Not exactly. What you say in a chat only lasts for that chat. Some apps save a few useful facts, like “keep answers short”, and show them to the AI again next time. That’s a saved note, not the AI learning. Good apps let you see and delete those notes, and they should never save passwords."
+          }
+        },
+        {
+          "id": "mem-recall", "renderer": "retrieval", "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              { "card_id": "ess-memory-c1", "prompt": "Name the three places a fact can live for an assistant.", "answer": "This chat’s context, saved memory kept by the app, and training (the weights)." },
+              { "card_id": "ess-memory-c2", "prompt": "What happens to an unsaved fact when you start a new chat?", "answer": "It’s gone: the new chat’s context doesn’t include it." },
+              { "card_id": "ess-memory-c3", "prompt": "Give two rules for good assistant memory.", "answer": "Save useful, lasting facts; never save secrets; let the person see and delete saved facts (any two)." }
+            ]
+          }
+        },
+        {
+          "id": "mem-video", "renderer": "video", "label": "Watch",
+          "params": {
+            "title": "[1hr Talk] Intro to Large Language Models",
+            "educator": "Andrej Karpathy",
+            "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g&t=2535s",
+            "duration": "59:48",
+            "segment": "42:15–45:43 · “LLM OS” (from the creator’s chapter list)",
+            "why": "Karpathy compares an LLM to an operating system: the context window is like working memory, and files and retrieval are like storage.",
+            "takeaway": "The context window is short-term working memory. Anything longer-lived has to be stored outside and loaded back in.",
+            "reading": { "title": "Claude Docs — Memory tool", "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool" },
+            "verified": "Title, channel, 59:48 duration and chapter times checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        },
+        {
+          "id": "mem-transfer", "renderer": "transfer", "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-memory-transfer",
+            "editor": "json",
+            "title": "Write one memory entry for Pikachu",
+            "task": "Write one fact worth saving about how you like to learn, as JSON with \"fact\", \"saved_on\" (a date) and \"sensitive\": false.",
+            "placeholder": "{\"fact\": \"…\", \"saved_on\": \"2026-12-04\", \"sensitive\": false}",
+            "checklist": ["It’s a valid JSON object", "\"fact\" has some text", "\"saved_on\" has a date", "\"sensitive\" is false"],
+            "rules": [
+              { "test": "object" },
+              { "test": "nonempty_string", "path": "fact" },
+              { "test": "nonempty_string", "path": "saved_on" },
+              { "test": "equals", "path": "sensitive", "value": false }
+            ],
+            "solution": "{\"fact\": \"Prefers short lessons with one picture and a Unity example\", \"saved_on\": \"2026-12-04\", \"sensitive\": false}",
+            "honesty": "Checked by your browser’s JSON parser. Nothing is saved or sent."
+          }
+        }
+      ]
+    },
+    {
+      "lesson_id": "ess-local-cloud",
+      "research_ids": ["AI-1.07 Local and cloud models"],
+      "concept_id": "ai_ml",
+      "sub_concept": "deployment",
+      "related_concepts": ["agents_automation", "safety_security"],
+      "depth": "essential",
+      "minutes": 11,
+      "prerequisites": ["ess-model-routing", "ess-training-inference"],
+      "project": "Jarvis",
+      "title": "On the Mac or in the cloud?",
+      "summary": "A model can run on your Mac or on a provider’s computers. Weigh privacy, cost, speed, capability and offline use, task by task.",
+      "connects": {
+        "builds_on": "How Jarvis chooses a model, and training vs inference: running a model is inference.",
+        "leads_to": "Agents and orchestration: many steps, each sent to the right place."
+      },
+      "steps": [
+        {
+          "id": "lc-hook", "renderer": "hook", "label": "Puzzle",
+          "params": {
+            "kicker": "Jarvis with the Wi-Fi off",
+            "title": "Jarvis can run a model on your Mac with the Wi-Fi switched off. So why not run everything locally?",
+            "body": ["It’s private, it works offline, and it costs nothing per question."],
+            "question": "What might you give up?",
+            "reveal": "Size. A model is a big file of numbers, and the biggest, most capable ones don’t fit in a Mac’s memory. Local is great for many tasks, but not all of them."
+          }
+        },
+        {
+          "id": "lc-explain", "renderer": "explain", "label": "The idea",
+          "params": {
+            "title": "Same idea, two places to run it",
+            "points": [
+              { "head": "A model is a file plus a program", "text": "Running a model means loading its weights into memory and computing. That can happen on your Mac or on a provider’s servers." },
+              { "head": "On the Mac", "text": "Your data stays on the Mac, it works offline, and there’s no fee per question. But the model must fit in your Mac’s memory, so local models are usually smaller." },
+              { "head": "In the cloud", "text": "Bigger, more capable models and long contexts. But it needs the internet, costs money per use, and your text leaves the Mac under the provider’s terms." },
+              { "head": "Route per task", "text": "Small and private tasks stay local; hard reasoning goes to the cloud when the data allows. That’s exactly the router you built." }
+            ],
+            "takeaway": "Local vs cloud isn’t a team you join. Decide it per task."
+          }
+        },
+        {
+          "id": "lc-predict", "renderer": "check", "label": "Predict",
+          "params": {
+            "exercise_id": "ess-local-cloud-predict", "kind": "prediction",
+            "question": "A 70-billion-parameter model stores each weight in 2 bytes, about 140 GB of weights. Can a Mac with 16 GB of memory run it as is?",
+            "options": [
+              { "key": "A", "text": "Yes: any model runs on any computer, just slower", "misconception": "lc_local_any_model" },
+              { "key": "B", "text": "No: the weights alone are far bigger than the memory. Use a smaller or compressed model, or the cloud", "correct": true },
+              { "key": "C", "text": "Yes, if the Wi-Fi is off", "misconception": "lc_local_any_model" }
+            ],
+            "hints": ["70 billion × 2 bytes = ?"],
+            "explanation": "70 billion × 2 bytes ≈ 140 GB, nearly nine times 16 GB. Local AI uses smaller models, or compressed weights with fewer bits per number.",
+            "reteach": "It’s like trying to open a 140 GB film on a phone with 16 GB of space: speed isn’t the issue, it simply doesn’t fit."
+          }
+        },
+        {
+          "id": "lc-lab", "renderer": "tradeoff-lab", "label": "Choose per task",
+          "params": {
+            "title": "Where should Jarvis run each task?",
+            "instructions": "Read the comparison, then choose for each task. The feedback names the factor that decides it.",
+            "options": [
+              { "id": "local", "label": "On the Mac", "values": { "privacy": "Stays on the Mac", "cost": "No fee per use", "capability": "Smaller models: good at summarising, extracting, short tasks", "offline": "Works offline", "speed": "Quick for small tasks" } },
+              { "id": "cloud", "label": "Cloud model", "values": { "privacy": "Text leaves the Mac (provider’s terms)", "cost": "Paid per use", "capability": "Largest models: hard reasoning, long contexts", "offline": "Needs the internet", "speed": "Network delay, fast servers" } }
+            ],
+            "dimensions": [
+              { "id": "privacy", "label": "Privacy" },
+              { "id": "cost", "label": "Cost" },
+              { "id": "capability", "label": "Capability" },
+              { "id": "offline", "label": "Offline" },
+              { "id": "speed", "label": "Speed" }
+            ],
+            "offline_note": "No signal: the cloud option isn’t available.",
+            "scenarios": [
+              { "id": "therapy", "task": "Summarise my therapy session notes", "best": "local", "decides": "privacy", "why": "Health notes are private, and summarising is a task small local models do well.", "misconception": "lc_cloud_always_better" },
+              { "id": "plan", "task": "Plan a 3-month Unity and AI project, weighing trade-offs across many constraints", "best": "cloud", "decides": "capability", "why": "Long, many-sided reasoning benefits from the largest models, and nothing here is private." },
+              { "id": "train", "task": "On a train with no signal: tidy today’s to-do list", "best": "local", "offline": true, "decides": "offline", "why": "With no internet, local is the only option, and it’s plenty for a to-do list." },
+              { "id": "photos", "task": "Write short captions for 2,000 holiday photos overnight", "best": "local", "decides": "cost", "why": "Thousands of small calls add up when each is paid. Overnight, local speed is fine and costs nothing per call.", "misconception": "lc_cloud_always_better" },
+              { "id": "debug", "task": "Find a bug that spans 40 files of a public sample project", "best": "cloud", "decides": "capability", "why": "A big codebase needs a long context and strong reasoning. It’s a public sample, so privacy isn’t a concern.", "misconception": "lc_cloud_all_or_nothing" },
+              { "id": "spell", "task": "Fix the spelling in a two-line message", "best": "local", "decides": "speed", "why": "A tiny task: a small local model answers instantly, with no network round trip." }
+            ],
+            "honesty": "General guidance, not measurements. Real speed and quality depend on the model and the Mac; the router lesson shows how to set rules."
+          }
+        },
+        {
+          "id": "lc-trace", "renderer": "code-trace", "label": "Read the code",
+          "params": {
+            "title": "Will it fit?",
+            "intro": "Estimate the memory a model’s weights need: parameters × bits per weight ÷ 8 bits per byte. Predict the printed value.",
+            "language": "python",
+            "code": [
+              "def weights_gb(params_billion, bits):",
+              "    bytes_per_weight = bits / 8",
+              "    return params_billion * bytes_per_weight",
+              "",
+              "print(weights_gb(70, 16))",
+              "print(weights_gb(8, 4))"
+            ],
+            "input_label": "A 70-billion model at 16 bits, then an 8-billion model compressed to 4 bits.",
+            "question": "What does the second line print?",
+            "options": ["2.0", "4.0", "8.0", "32.0"],
+            "answer": "4.0",
+            "trace": [
+              { "line": 5, "note": "70 × (16 ÷ 8) = 70 × 2 = 140.0 GB: far too big for a 16 GB Mac.", "vars": { "params_billion": "70", "bits": "16", "result": "140.0" } },
+              { "line": 6, "note": "Now 8 billion parameters at 4 bits each.", "vars": { "params_billion": "8", "bits": "4" } },
+              { "line": 2, "note": "4 bits is half a byte.", "vars": { "bytes_per_weight": "0.5" } },
+              { "line": 3, "note": "8 × 0.5 = 4.0 GB of weights: fits on a 16 GB Mac, with room to spare.", "vars": { "result": "4.0" } }
+            ],
+            "after": "Weights aren’t everything: running a model also needs memory for the context. Treat this as a first check, not a guarantee.",
+            "honesty": "Traced step by step for learning. This is not live Python; real code runs arrive with Codex’s secure runner."
+          }
+        },
+        {
+          "id": "lc-analogy", "renderer": "analogy", "label": "Analogy",
+          "params": {
+            "title": "Cooking at home or eating out",
+            "body": "At home it’s private, cheap per meal and you don’t have to go anywhere, but your kitchen limits what you can make. A restaurant has a bigger kitchen and chefs, but you pay per meal and have to get there.",
+            "mapping": [["Your kitchen", "Your Mac’s memory and chip"], ["Simple home meals", "Small local models"], ["The restaurant", "A cloud provider"], ["Paying per meal", "Paying per use"], ["Getting there", "Needing the internet"]],
+            "limit": "Where the analogy stops: at a restaurant you choose what to tell the waiter. With a cloud model, everything you send leaves your Mac, so the choice has to be made before sending."
+          }
+        },
+        {
+          "id": "lc-check-1", "renderer": "check", "label": "Check 1",
+          "params": {
+            "exercise_id": "ess-local-cloud-q1", "kind": "check",
+            "question": "Which is a real advantage of running a model on your Mac?",
+            "options": [
+              { "key": "A", "text": "It’s always smarter than cloud models", "misconception": "lc_cloud_always_better" },
+              { "key": "B", "text": "Your text stays on the Mac and it works offline", "correct": true },
+              { "key": "C", "text": "It can run any model, however large", "misconception": "lc_local_any_model" }
+            ],
+            "explanation": "Local wins on privacy, offline use and per-use cost. It usually loses on the size, and so the capability, of the model.",
+            "reteach": "Go back to the comparison table: local is ahead on the privacy, offline and cost rows, not on capability."
+          }
+        },
+        {
+          "id": "lc-check-2", "renderer": "check", "label": "Check 2",
+          "params": {
+            "exercise_id": "ess-local-cloud-q2", "kind": "check",
+            "question": "Is sending a task to a cloud model ever a good idea for Jarvis?",
+            "options": [
+              { "key": "A", "text": "Never: anything sent to the cloud is unsafe", "misconception": "lc_cloud_all_or_nothing" },
+              { "key": "B", "text": "Yes, when the data isn’t private and the task needs a stronger model", "correct": true },
+              { "key": "C", "text": "Always: the cloud is the best for everything", "misconception": "lc_cloud_always_better" }
+            ],
+            "explanation": "It depends on the data and the task. Public or harmless text and hard reasoning suit the cloud; private data stays local.",
+            "reteach": "Ask two questions in order: is this text private? If yes, local. If not, does the task need a big model? If yes, cloud."
+          }
+        },
+        {
+          "id": "lc-teach", "renderer": "teach-back", "label": "Teach Pikachu",
+          "params": {
+            "exercise_id": "ess-local-cloud-teach",
+            "title": "Explain local vs cloud AI",
+            "target_seconds": 60,
+            "prompt": "A friend asks: “Should I use the AI that runs on my laptop or the one online?” Explain in about a minute.",
+            "placeholder": "It depends on the task…",
+            "checklist": ["Gave one advantage of local", "Gave one advantage of cloud", "Mentioned private data", "Gave an example task for each"],
+            "jargon": ["parameters", "quantised", "inference", "GPU", "API"],
+            "targets": ["Use shorter sentences", "Add one everyday example", "Pause after the key idea", "Explain one technical word", "Start with the main point"],
+            "example": "It depends on the task. The one on your laptop is private, works without internet and doesn’t cost per question, but it’s smaller, so it’s best for simple things like summarising notes. The online one is more powerful, good for hard problems, but you pay per use and your words leave your laptop. So keep private stuff local and send big, non-private problems online."
+          }
+        },
+        {
+          "id": "lc-recall", "renderer": "retrieval", "label": "Recall",
+          "params": {
+            "intro": "Answer from memory first. Then reveal and rate yourself honestly.",
+            "cards": [
+              { "card_id": "ess-local-cloud-c1", "prompt": "Give two advantages of running a model locally and two of the cloud.", "answer": "Local: private, offline, no per-use fee, quick for small tasks. Cloud: bigger, more capable models, long contexts (any two each)." },
+              { "card_id": "ess-local-cloud-c2", "prompt": "How do you estimate the memory a model’s weights need?", "answer": "Parameters × bits per weight ÷ 8. For example, 8 billion at 4 bits ≈ 4 GB." },
+              { "card_id": "ess-local-cloud-c3", "prompt": "Which question decides first: privacy or capability?", "answer": "Privacy first: private data stays local. Then ask whether the task needs a bigger model." }
+            ]
+          }
+        },
+        {
+          "id": "lc-depth", "renderer": "depth", "label": "Go deeper",
+          "params": {
+            "optional": true,
+            "sections": [
+              { "level": "Builder", "title": "Local models on a Mac", "body": "Tools like Ollama run open-weight models on your own computer. Apple’s Foundation Models framework gives apps an on-device model, suited to tasks like summarising and extracting, alongside Apple’s Private Cloud Compute models. Compare one local model with a cloud model on three of your own non-private tasks. Installing anything is the integrator’s job, so plan it rather than install it.", "sources": [ { "title": "Ollama — run AI models locally and in the cloud", "url": "https://ollama.com" }, { "title": "Apple Developer — Foundation Models", "url": "https://developer.apple.com/documentation/foundationmodels" } ] },
+              { "level": "Mastery", "title": "Compression and the inference engine", "body": "Quantisation stores weights in fewer bits (8, 4, even fewer), trading a little quality for a much smaller memory footprint. llama.cpp is a widely used engine that runs such models on ordinary computers.", "sources": [ { "title": "llama.cpp — LLM inference in C/C++", "url": "https://github.com/ggml-org/llama.cpp" } ] }
+            ]
+          }
+        },
+        {
+          "id": "lc-video", "renderer": "video", "label": "Watch",
+          "params": {
+            "title": "[1hr Talk] Intro to Large Language Models",
+            "educator": "Andrej Karpathy",
+            "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g&t=20s",
+            "duration": "59:48",
+            "segment": "0:20–4:17 · “LLM Inference” (from the creator’s chapter list). If you watched it in the training lesson, rewatch with a new question: what would it take to run this on your Mac?",
+            "why": "Karpathy shows that a model is just a parameters file plus a small program, run on a laptop.",
+            "takeaway": "A model is a file of weights; where you run it is a choice limited by memory.",
+            "reading": { "title": "Anthropic — Building effective agents", "url": "https://www.anthropic.com/research/building-effective-agents" },
+            "verified": "Title, channel, 59:48 duration and chapter times checked on YouTube, 4 December 2026. The lesson is complete without it."
+          }
+        },
+        {
+          "id": "lc-transfer", "renderer": "transfer", "label": "Make it yours",
+          "params": {
+            "exercise_id": "ess-local-cloud-transfer",
+            "title": "Write Jarvis’s local-or-cloud rules",
+            "task": "List four kinds of task you really do. For each, choose local or cloud and give the deciding factor (privacy, cost, capability, offline or speed).",
+            "placeholder": "1. … → local (privacy)\n2. …",
+            "checklist": ["Four real tasks of mine", "Each has local or cloud", "Each names its deciding factor", "Anything private stays local"],
+            "solution": "1. Summarise journal entries → local (privacy)\n2. Explain a hard AI paper → cloud (capability)\n3. Tidy notes on the train → local (offline)\n4. Tag 500 screenshots → local (cost)",
+            "honesty": "Self-checked. Once Codex integrates Jarvis’s routing exercises, these rules can feed a router practice."
+          }
+        }
+      ]
+    }
+  ]
+}
